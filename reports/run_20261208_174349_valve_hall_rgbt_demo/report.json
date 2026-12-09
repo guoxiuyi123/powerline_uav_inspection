@@ -1,0 +1,64 @@
+{
+  "run_id": "run_20261208_174349_valve_hall_rgbt_demo",
+  "generated_at": "2026-12-08T17:43:49.505882",
+  "confirmed_defect_count": 3,
+  "defects": [
+    {
+      "id": 1,
+      "cluster_id": 1,
+      "defect_type": "igbt_overheat",
+      "defect_name_cn": "IGBT功率模块隐性过热 (仅红外可见)",
+      "detector_source": "thermal_only",
+      "position_in_odom": {
+        "x": 0.074,
+        "y": 0.85,
+        "z": 5.165
+      },
+      "min_distance_m": 3.451,
+      "hits": 30,
+      "max_confidence": 0.93,
+      "image_filename": "defect_1_igbt_overheat.png",
+      "image_path": "/mnt/c/Users/Gxy/Desktop/Embodied AI/powerline_uav_inspection/reports/run_20261208_174349_valve_hall_rgbt_demo/defect_1_igbt_overheat.png",
+      "first_seen": "2026-12-08 17:43:24",
+      "last_seen": "2026-12-08 17:43:29"
+    },
+    {
+      "id": 2,
+      "cluster_id": 2,
+      "defect_type": "busbar_thermal_burn",
+      "defect_name_cn": "直流母排端子烧蚀过热 (RGB-T双光确认)",
+      "detector_source": "rgbt_fusion",
+      "position_in_odom": {
+        "x": 6.599,
+        "y": 0.88,
+        "z": 3.592
+      },
+      "min_distance_m": 3.426,
+      "hits": 43,
+      "max_confidence": 0.97,
+      "image_filename": "defect_2_busbar_thermal_burn.png",
+      "image_path": "/mnt/c/Users/Gxy/Desktop/Embodied AI/powerline_uav_inspection/reports/run_20261208_174349_valve_hall_rgbt_demo/defect_2_busbar_thermal_burn.png",
+      "first_seen": "2026-12-08 17:43:31",
+      "last_seen": "2026-12-08 17:43:40"
+    },
+    {
+      "id": 3,
+      "cluster_id": 3,
+      "defect_type": "submodule_fault_led",
+      "defect_name_cn": "换流阀子模块旁路告警灯 (仅RGB可见)",
+      "detector_source": "rgb_only",
+      "position_in_odom": {
+        "x": 13.045,
+        "y": 0.889,
+        "z": 3.403
+      },
+      "min_distance_m": 3.423,
+      "hits": 31,
+      "max_confidence": 0.92,
+      "image_filename": "defect_3_submodule_fault_led.png",
+      "image_path": "/mnt/c/Users/Gxy/Desktop/Embodied AI/powerline_uav_inspection/reports/run_20261208_174349_valve_hall_rgbt_demo/defect_3_submodule_fault_led.png",
+      "first_seen": "2026-12-08 17:43:42",
+      "last_seen": "2026-12-08 17:43:49"
+    }
+  ]
+}

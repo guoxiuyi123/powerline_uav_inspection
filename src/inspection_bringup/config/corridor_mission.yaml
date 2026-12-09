@@ -1,0 +1,16 @@
+# P3 全走廊自主巡检与 3D 缺陷建图参数配置
+
+defect_mapper:
+  ros__parameters:
+    # 同类别缺陷空间聚类合并半径（米）
+    cluster_radius_m: 1.6
+    # 至少连续/累计命中多少帧才确认为真实缺陷（过滤偶发噪点）
+    min_hits_to_confirm: 3
+    # RGB-D 有效 3D 建图距离上限（米），过滤超远距离低精度背景噪点
+    max_mapping_distance_m: 8.5
+
+corridor_mission_runner:
+  ros__parameters:
+    mission_name: "corridor_patrol"
+    # 6 段安全避线巡检航线（含 z=11.2 m 避雷地上方跨线飞行）
+    waypoints_json: '[{"name":"WP1_1号塔鸟巢观测","x":-4.2,"y":2.6,"z":7.4,"yaw":0.0,"hover_sec":3.0,"servo":true},{"name":"WP2_绕1号塔外侧通道","x":1.0,"y":5.6,"z":7.4,"yaw":0.0,"hover_sec":0.4,"servo":false},{"name":"WP3_跨中导线异物观测","x":6.0,"y":5.4,"z":6.4,"yaw":-0.75,"hover_sec":3.5,"servo":true},{"name":"WP4_安全高空跨越地线","x":11.5,"y":2.6,"z":11.2,"yaw":0.0,"hover_sec":0.4,"servo":false},{"name":"WP5_高空切至2号塔左侧","x":13.5,"y":-2.6,"z":11.2,"yaw":0.0,"hover_sec":0.4,"servo":false},{"name":"WP6_2号塔破损绝缘子观测","x":13.8,"y":-2.6,"z":6.7,"yaw":0.0,"hover_sec":3.5,"servo":true}]'

@@ -1,0 +1,27 @@
+{
+  "timestamp": "2026-12-08T17:31:19",
+  "uptime_sec": 14.0,
+  "mode": "gazebo",
+  "detector": "opencv",
+  "camera_fps": 4.79,
+  "detector_fps": 4.58,
+  "debug_fps": 4.59,
+  "total_rgb_frames": 56,
+  "total_detector_msgs": 48,
+  "total_debug_frames": 48,
+  "drop_rate_pct": 14.29,
+  "latency_ms": {
+    "samples": 48,
+    "mean_ms": 109.25,
+    "p50_ms": 108.0,
+    "p95_ms": 108.0,
+    "max_ms": 196.0
+  },
+  "total_defect_instances": 48,
+  "class_counts": {
+    "bird_nest": 48
+  },
+  "detector_sources": {
+    "opencv": 48
+  }
+}

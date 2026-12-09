@@ -1,0 +1,33 @@
+# YOLO 输电缺陷热插拔类别映射配置 (大小写无关匹配)
+# 当 yolo_defect_adapter 运行时：
+#   1. 命中以下字典键名 -> 自动标准化为系统内置电力缺陷类别；
+#   2. 未命中映射表且 passthrough_unmapped:=true -> 透传 YOLO 原始类别名（兼容 COCO 权重 yolov8m.pt）。
+
+class_mapping:
+  # 鸟巢类（常见微调数据集中多称为 nest / bird_nest / birdnest）
+  nest: bird_nest
+  bird_nest: bird_nest
+  birdnest: bird_nest
+  niaochao: bird_nest
+
+  # 导线飘挂异物类（常见输电数据集中多为 kite / balloon / plastic_bag / trash / foreign_object）
+  foreign_object: foreign_object
+  kite: foreign_object
+  balloon: foreign_object
+  plastic_bag: foreign_object
+  trash: foreign_object
+  rubbish: foreign_object
+  hanging_object: foreign_object
+
+  # 绝缘子缺陷类（常见于 CPLID 等公开绝缘子数据集）
+  insulator_defect: insulator_defect
+  broken_insulator: insulator_defect
+  insulator_damage: insulator_defect
+  defect: insulator_defect
+  flashover: insulator_defect
+  missing_cap: insulator_defect
+
+  # 若直接使用本机 COCO 默认权重 yolov8m.pt 做航拍联调验证，也可按需取消下方示例注释：
+  # bird: bird_nest
+  # kite: foreign_object
+  # sports ball: foreign_object

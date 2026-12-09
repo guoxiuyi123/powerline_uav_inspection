@@ -1,0 +1,9 @@
+# 请求：可选巡检任务名称后缀（留空则按时间戳自动命名）
+string mission_name
+---
+# 响应：是否生成成功、已确认缺陷数、报告路径与提示信息
+bool success
+int32 confirmed_defect_count
+string report_md_path
+string report_json_path
+string message

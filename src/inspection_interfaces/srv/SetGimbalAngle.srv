@@ -1,0 +1,9 @@
+# 请求：目标云台偏航角 yaw 与俯仰角 pitch（单位：弧度；pitch>0 表示低头俯视）
+float64 yaw_rad
+float64 pitch_rad
+---
+# 响应：是否接受、限位后的实际目标角与提示信息
+bool success
+float64 applied_yaw_rad
+float64 applied_pitch_rad
+string message

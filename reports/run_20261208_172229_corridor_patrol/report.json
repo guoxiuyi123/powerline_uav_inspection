@@ -1,0 +1,64 @@
+{
+  "run_id": "run_20261208_172229_corridor_patrol",
+  "generated_at": "2026-12-08T17:22:29.766874",
+  "confirmed_defect_count": 3,
+  "defects": [
+    {
+      "id": 1,
+      "cluster_id": 1,
+      "defect_type": "bird_nest",
+      "defect_name_cn": "塔头横担鸟巢",
+      "detector_source": "opencv",
+      "position_in_odom": {
+        "x": -0.179,
+        "y": 2.674,
+        "z": 7.453
+      },
+      "min_distance_m": 2.607,
+      "hits": 39,
+      "max_confidence": 0.99,
+      "image_filename": "defect_1_bird_nest.png",
+      "image_path": "/mnt/c/Users/Gxy/Desktop/Embodied AI/powerline_uav_inspection/reports/run_20261208_172229_corridor_patrol/defect_1_bird_nest.png",
+      "first_seen": "2026-12-08 17:21:48",
+      "last_seen": "2026-12-08 17:21:54"
+    },
+    {
+      "id": 2,
+      "cluster_id": 2,
+      "defect_type": "foreign_object",
+      "defect_name_cn": "导线飘挂异物",
+      "detector_source": "opencv",
+      "position_in_odom": {
+        "x": 8.955,
+        "y": 2.627,
+        "z": 5.949
+      },
+      "min_distance_m": 3.226,
+      "hits": 50,
+      "max_confidence": 0.99,
+      "image_filename": "defect_2_foreign_object.png",
+      "image_path": "/mnt/c/Users/Gxy/Desktop/Embodied AI/powerline_uav_inspection/reports/run_20261208_172229_corridor_patrol/defect_2_foreign_object.png",
+      "first_seen": "2026-12-08 17:21:59",
+      "last_seen": "2026-12-08 17:22:08"
+    },
+    {
+      "id": 3,
+      "cluster_id": 3,
+      "defect_type": "insulator_defect",
+      "defect_name_cn": "破损绝缘子异常",
+      "detector_source": "opencv",
+      "position_in_odom": {
+        "x": 17.824,
+        "y": -2.599,
+        "z": 6.635
+      },
+      "min_distance_m": 3.829,
+      "hits": 34,
+      "max_confidence": 0.876,
+      "image_filename": "defect_3_insulator_defect.png",
+      "image_path": "/mnt/c/Users/Gxy/Desktop/Embodied AI/powerline_uav_inspection/reports/run_20261208_172229_corridor_patrol/defect_3_insulator_defect.png",
+      "first_seen": "2026-12-08 17:22:24",
+      "last_seen": "2026-12-08 17:22:29"
+    }
+  ]
+}

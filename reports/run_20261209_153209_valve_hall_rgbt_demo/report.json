@@ -1,0 +1,102 @@
+{
+  "run_id": "run_20261209_153209_valve_hall_rgbt_demo",
+  "generated_at": "2026-12-09T15:32:09.622467",
+  "confirmed_defect_count": 5,
+  "defects": [
+    {
+      "id": 1,
+      "cluster_id": 1,
+      "defect_type": "igbt_overheat",
+      "defect_name_cn": "IGBT功率模块隐性过热 (仅红外可见)",
+      "detector_source": "thermal_only",
+      "position_in_odom": {
+        "x": 0.538,
+        "y": -3.038,
+        "z": 5.185
+      },
+      "min_distance_m": 2.968,
+      "hits": 60,
+      "max_confidence": 0.93,
+      "image_filename": "defect_1_igbt_overheat.png",
+      "image_path": "/mnt/c/Users/Gxy/Desktop/Embodied AI/powerline_uav_inspection/reports/run_20261209_153209_valve_hall_rgbt_demo/defect_1_igbt_overheat.png",
+      "first_seen": "2026-12-09 15:29:36",
+      "last_seen": "2026-12-09 15:30:06"
+    },
+    {
+      "id": 2,
+      "cluster_id": 2,
+      "defect_type": "busbar_thermal_burn",
+      "defect_name_cn": "直流母排端子烧蚀过热 (RGB-T双光确认)",
+      "detector_source": "rgbt_fusion",
+      "position_in_odom": {
+        "x": 6.592,
+        "y": -2.911,
+        "z": 3.599
+      },
+      "min_distance_m": 2.957,
+      "hits": 56,
+      "max_confidence": 0.97,
+      "image_filename": "defect_2_busbar_thermal_burn.png",
+      "image_path": "/mnt/c/Users/Gxy/Desktop/Embodied AI/powerline_uav_inspection/reports/run_20261209_153209_valve_hall_rgbt_demo/defect_2_busbar_thermal_burn.png",
+      "first_seen": "2026-12-09 15:30:08",
+      "last_seen": "2026-12-09 15:30:49"
+    },
+    {
+      "id": 3,
+      "cluster_id": 4,
+      "defect_type": "igbt_overheat",
+      "defect_name_cn": "IGBT功率模块隐性过热 (仅红外可见)",
+      "detector_source": "thermal_only",
+      "position_in_odom": {
+        "x": 6.355,
+        "y": -1.291,
+        "z": 3.5
+      },
+      "min_distance_m": 5.168,
+      "hits": 5,
+      "max_confidence": 0.93,
+      "image_filename": "defect_3_igbt_overheat.png",
+      "image_path": "/mnt/c/Users/Gxy/Desktop/Embodied AI/powerline_uav_inspection/reports/run_20261209_153209_valve_hall_rgbt_demo/defect_3_igbt_overheat.png",
+      "first_seen": "2026-12-09 15:30:46",
+      "last_seen": "2026-12-09 15:30:50"
+    },
+    {
+      "id": 4,
+      "cluster_id": 5,
+      "defect_type": "submodule_fault_led",
+      "defect_name_cn": "换流阀子模块旁路告警灯 (仅RGB可见)",
+      "detector_source": "rgb_only",
+      "position_in_odom": {
+        "x": 12.502,
+        "y": 2.911,
+        "z": 3.37
+      },
+      "min_distance_m": 3.34,
+      "hits": 20,
+      "max_confidence": 0.92,
+      "image_filename": "defect_4_submodule_fault_led.png",
+      "image_path": "/mnt/c/Users/Gxy/Desktop/Embodied AI/powerline_uav_inspection/reports/run_20261209_153209_valve_hall_rgbt_demo/defect_4_submodule_fault_led.png",
+      "first_seen": "2026-12-09 15:30:53",
+      "last_seen": "2026-12-09 15:31:03"
+    },
+    {
+      "id": 5,
+      "cluster_id": 6,
+      "defect_type": "igbt_overheat",
+      "defect_name_cn": "IGBT功率模块隐性过热 (仅红外可见)",
+      "detector_source": "thermal_only",
+      "position_in_odom": {
+        "x": 4.492,
+        "y": 2.949,
+        "z": 2.214
+      },
+      "min_distance_m": 2.88,
+      "hits": 66,
+      "max_confidence": 0.93,
+      "image_filename": "defect_5_igbt_overheat.png",
+      "image_path": "/mnt/c/Users/Gxy/Desktop/Embodied AI/powerline_uav_inspection/reports/run_20261209_153209_valve_hall_rgbt_demo/defect_5_igbt_overheat.png",
+      "first_seen": "2026-12-09 15:31:12",
+      "last_seen": "2026-12-09 15:31:52"
+    }
+  ]
+}

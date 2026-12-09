@@ -1,0 +1,25 @@
+# Python 与 ROS 2 / colcon 构建产物
+__pycache__/
+*.py[cod]
+*$py.class
+build/
+install/
+log/
+
+# 临时日志与调试中间文件
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+
+# IDE / 编辑器配置
+.vscode/
+.idea/
+
+# 说明：demos/valve_hall_rgbt_demo.mp4 (仅约 1.1 MB) 与 docs/assets/ 直接保留用于仓库演示展示
+
+# 仅本地保留的自用文档（不上传至 GitHub）
+docs/博士研究规划_多模态视觉感知与电力电子装备PHM.md
+docs/微信给导师演示发信模板.md
+docs/申博演示指南_电力电子双光视觉巡检.md
+docs/项目全景深度学习手册.md

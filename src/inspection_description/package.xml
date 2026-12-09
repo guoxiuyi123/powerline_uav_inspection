@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>inspection_description</name>
+  <version>0.1.0</version>
+  <description>输电线路巡检无人机（含 2 轴云台与 RGB-D 吊舱）URDF/Xacro 模型、3D 输电走廊 SDF 场景与 RViz2 配置包。</description>
+  <maintainer email="gxy@example.com">gxy</maintainer>
+  <license>Apache-2.0</license>
+
+  <exec_depend>robot_state_publisher</exec_depend>
+  <exec_depend>xacro</exec_depend>
+  <exec_depend>rviz2</exec_depend>
+
+  <test_depend>ament_copyright</test_depend>
+  <test_depend>ament_flake8</test_depend>
+  <test_depend>ament_pep257</test_depend>
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

@@ -1,0 +1,35 @@
+# P5 电力电子双排换流阀厅双光 (RGB-T) 动态 NBV 重规划与立体巡检参数配置
+
+thermal_camera_sim:
+  ros__parameters:
+    ambient_temp_c: 26.5
+    min_display_c: 20.0
+    max_display_c: 105.0
+    # 双排换流阀厅 3D 物理热源真值配置：3 处异常故障热源 + 多处正常运行时 IGBT 温和背景 (41~43°C)
+    thermal_sources_json: '[{"name":"n1_igbt_overheat","x":0.5,"y":-2.95,"z":5.20,"peak_c":94.2,"radius_m":0.24},{"name":"n2_busbar_burn","x":6.5,"y":-2.95,"z":3.60,"peak_c":86.5,"radius_m":0.22},{"name":"s2_igbt_overheat","x":4.5,"y":2.95,"z":2.20,"peak_c":91.5,"radius_m":0.24},{"name":"n1_normal_l","x":-0.40,"y":-2.95,"z":5.20,"peak_c":42.5,"radius_m":0.20},{"name":"n1_normal_r","x":1.40,"y":-2.95,"z":5.20,"peak_c":41.8,"radius_m":0.20},{"name":"n3_health_ok","x":12.5,"y":-2.95,"z":4.20,"peak_c":42.2,"radius_m":0.22},{"name":"s1_fault_led_cold","x":12.5,"y":2.95,"z":3.40,"peak_c":42.0,"radius_m":0.22},{"name":"s2_normal_l","x":3.60,"y":2.95,"z":2.20,"peak_c":41.5,"radius_m":0.20},{"name":"s2_normal_r","x":5.40,"y":2.95,"z":2.20,"peak_c":42.0,"radius_m":0.20}]'
+
+rgbt_fusion_detector:
+  ros__parameters:
+    hotspot_thresh_c: 65.0
+    igbt_only_thresh_c: 70.0
+    min_area_px: 120
+    deadband_norm: 0.05
+
+defect_mapper:
+  ros__parameters:
+    cluster_radius_m: 1.5
+    min_hits_to_confirm: 8
+    max_mapping_distance_m: 4.5
+    report_title: "电力电子双排换流阀厅双光(RGB-T)与动态NBV立体巡检诊断报告"
+
+corridor_mission_runner:
+  ros__parameters:
+    mission_name: "valve_hall_rgbt_demo"
+    # 开启视觉驱动动态 NBV 重规划 + 保护联动
+    enable_dynamic_nbv: true
+    nbv_standoff_m: 3.15
+    nbv_lateral_offset_m: 1.25
+    nbv_hover_sec: 1.8
+    nbv_dedup_radius_m: 1.8
+    # 9 段双排多层立体巡检 + 自动返航降落归巢航线（运行期间如发现热故障会实时动态插点执行双视角抵近复检）
+    waypoints_json: '[{"name":"WP1_TAKEOFF_CLIMB","x":-3.8,"y":0.0,"z":5.2,"yaw":0.0,"hover_sec":0.4,"servo":false},{"name":"WP2_NORTH_TOWER_A_HIGH","x":0.5,"y":0.65,"z":5.2,"yaw":-1.5708,"hover_sec":2.6,"servo":true},{"name":"WP3_NORTH_DC_BUSBAR_MID","x":6.5,"y":0.65,"z":3.6,"yaw":-1.5708,"hover_sec":2.6,"servo":true},{"name":"WP4_NORTH_TOWER_B_HEALTH","x":12.5,"y":0.65,"z":4.2,"yaw":-1.5708,"hover_sec":1.4,"servo":true},{"name":"WP5_CORRIDOR_TURN_SOUTH","x":12.5,"y":-0.65,"z":3.4,"yaw":1.5708,"hover_sec":0.4,"servo":false},{"name":"WP6_SOUTH_TOWER_C_LED","x":12.5,"y":-0.65,"z":3.4,"yaw":1.5708,"hover_sec":2.6,"servo":true},{"name":"WP7_SOUTH_RACK_D_LOW","x":4.5,"y":-0.65,"z":2.2,"yaw":1.5708,"hover_sec":2.6,"servo":true},{"name":"WP8_RTL_APPROACH_PAD","x":-3.8,"y":0.0,"z":3.2,"yaw":0.0,"hover_sec":0.4,"servo":false},{"name":"WP9_RTL_LANDING_HOME","x":-3.8,"y":0.0,"z":0.55,"yaw":0.0,"hover_sec":1.2,"servo":false}]'

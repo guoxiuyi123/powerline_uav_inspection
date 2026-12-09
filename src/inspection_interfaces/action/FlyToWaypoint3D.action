@@ -1,0 +1,18 @@
+# Goal：目标 3D 航点与期望偏航角（odom 坐标系）
+float64 target_x
+float64 target_y
+float64 target_z
+float64 target_yaw
+bool use_target_yaw
+float64 position_tolerance
+---
+# Result：是否到达、最终距离误差、总耗时与说明
+bool success
+float64 final_distance
+float64 elapsed_sec
+string message
+---
+# Feedback：实时剩余距离、当前坐标与已耗时
+float64 distance_remaining
+geometry_msgs/Point current_position
+float64 elapsed_sec

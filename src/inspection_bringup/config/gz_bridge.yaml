@@ -1,0 +1,78 @@
+# Gazebo Harmonic <-> ROS 2 Jazzy 桥接配置文件（输电巡检云台无人机）
+
+# 仿真时钟
+- ros_topic_name: "/clock"
+  gz_topic_name: "/clock"
+  ros_type_name: "rosgraph_msgs/msg/Clock"
+  gz_type_name: "gz.msgs.Clock"
+  direction: GZ_TO_ROS
+
+# 无人机 3D 速度控制指令 (ROS 2 -> Gazebo VelocityControl)
+- ros_topic_name: "/uav/cmd_vel"
+  gz_topic_name: "/uav/cmd_vel"
+  ros_type_name: "geometry_msgs/msg/Twist"
+  gz_type_name: "gz.msgs.Twist"
+  direction: ROS_TO_GZ
+
+# 无人机 3D 里程计 (Gazebo OdometryPublisher -> ROS 2)
+- ros_topic_name: "/uav/odom"
+  gz_topic_name: "/uav/odom"
+  ros_type_name: "nav_msgs/msg/Odometry"
+  gz_type_name: "gz.msgs.Odometry"
+  direction: GZ_TO_ROS
+
+# 无人机全局动态 TF (odom -> uav_base_link)
+- ros_topic_name: "/tf"
+  gz_topic_name: "/tf"
+  ros_type_name: "tf2_msgs/msg/TFMessage"
+  gz_type_name: "gz.msgs.Pose_V"
+  direction: GZ_TO_ROS
+
+# 云台关节实时状态 (gimbal_yaw_joint, gimbal_pitch_joint)
+- ros_topic_name: "/joint_states"
+  gz_topic_name: "/joint_states"
+  ros_type_name: "sensor_msgs/msg/JointState"
+  gz_type_name: "gz.msgs.Model"
+  direction: GZ_TO_ROS
+
+# 云台偏航目标角 (ROS 2 -> Gazebo JointPositionController)
+- ros_topic_name: "/gimbal/yaw_cmd"
+  gz_topic_name: "/gimbal/yaw_cmd"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "gz.msgs.Double"
+  direction: ROS_TO_GZ
+
+# 云台俯仰目标角 (ROS 2 -> Gazebo JointPositionController)
+- ros_topic_name: "/gimbal/pitch_cmd"
+  gz_topic_name: "/gimbal/pitch_cmd"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "gz.msgs.Double"
+  direction: ROS_TO_GZ
+
+# 云台 RGB 彩色图像
+- ros_topic_name: "/camera/rgb/image_raw"
+  gz_topic_name: "/uav_rgbd/image"
+  ros_type_name: "sensor_msgs/msg/Image"
+  gz_type_name: "gz.msgs.Image"
+  direction: GZ_TO_ROS
+
+# 云台深度图像 (32FC1 单位：米)
+- ros_topic_name: "/camera/depth/image_raw"
+  gz_topic_name: "/uav_rgbd/depth_image"
+  ros_type_name: "sensor_msgs/msg/Image"
+  gz_type_name: "gz.msgs.Image"
+  direction: GZ_TO_ROS
+
+# 相机内参 CameraInfo
+- ros_topic_name: "/camera/rgb/camera_info"
+  gz_topic_name: "/uav_rgbd/camera_info"
+  ros_type_name: "sensor_msgs/msg/CameraInfo"
+  gz_type_name: "gz.msgs.CameraInfo"
+  direction: GZ_TO_ROS
+
+# P5 换流阀厅第三人称全景监控相机
+- ros_topic_name: "/hall/overview_image"
+  gz_topic_name: "/hall_overview/image"
+  ros_type_name: "sensor_msgs/msg/Image"
+  gz_type_name: "gz.msgs.Image"
+  direction: GZ_TO_ROS
