@@ -46,6 +46,20 @@ PROTECTION_MAP: Dict[str, Tuple[str, str]] = {
     "igbt_overheat": ("DERATE_SUBMODULE_30PCT", "检测到 IGBT 隐性热过载，联动子模块降额 30% 并增强阀冷风量"),
     "busbar_thermal_burn": ("ALARM_BUSBAR_THERMAL_RUNAWAY", "检测到直流母排焦灼过热，触发母排热失控告警并记录定位"),
     "submodule_fault_led": ("CHECK_BYPASS_RELAY", "检测到子模块旁路故障红灯，提示核查旁路晶闸管/继电器状态"),
+    "bess_pcs_overheat": ("LIMIT_PCS_DISCHARGE_30PCT", "检测到储能 PCS 高频振荡隐性过热，联动限制充放电功率 30%"),
+    "pcc_terminal_burn": ("ACTIVATE_APF_DAMPING", "检测到并网节点 PCC 谐波接触烧蚀发热，投入有源电力滤波器 APF 阻尼抑制"),
+    "feeder_joint_overheat": ("REROUTE_FEEDER_LOAD", "检测到高空架空配网接头谐波集肤效应过热，提示配网负荷转供"),
+    "aidc_busbar_overheat": ("SHED_AIDC_NONCRITICAL_LOAD", "检测到 AI 数据中心配电铜排 3 次谐波过热，触发非关键算力负载有序降载"),
+    "aidc_fault_led": ("INSPECT_AIDC_BREAKER", "检测到 AI 数据中心配电柜故障红灯告警，提示核查断路器及馈线状态"),
+}
+
+THERMAL_NBV_FAULT_TYPES = {
+    "igbt_overheat",
+    "busbar_thermal_burn",
+    "bess_pcs_overheat",
+    "pcc_terminal_burn",
+    "feeder_joint_overheat",
+    "aidc_busbar_overheat",
 }
 
 
@@ -257,12 +271,12 @@ class CorridorMissionRunnerNode(Node):
             self._handled_faults.append((ftype, fx, fy, fz))
             self._publish_protection(ftype, fx, fy, fz)
 
-            if ftype not in ("igbt_overheat", "busbar_thermal_burn"):
+            if ftype not in THERMAL_NBV_FAULT_TYPES:
                 continue
 
             # 基于设备所在排面确定安全净空法向（北排 y<0 向 +Y，南排 y>0 向 -Y）
             ny = 1.0 if fy < 0.0 else -1.0
-            tz = _clamp(fz, 1.6, 5.8)
+            tz = _clamp(fz, 1.6, 6.6)
 
             xl = fx - lat_off
             yl = fy + ny * standoff

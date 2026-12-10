@@ -1,0 +1,36 @@
+# P6「新能源 + 储能 + AI 数据中心（源-网-荷-储）」谐波/振荡致热双光自主巡检配置
+
+thermal_camera_sim:
+  ros__parameters:
+    ambient_temp_c: 26.5
+    min_display_c: 20.0
+    max_display_c: 105.0
+    # 4 处谐波/振荡异常热源 + 多处正常运行时温和底温热源 (41~43°C)
+    thermal_sources_json: '[{"name":"bess_pcs_hot","x":1.0,"y":-2.95,"z":2.50,"peak_c":93.8,"radius_m":0.24},{"name":"pcc_burn_hot","x":7.5,"y":-2.95,"z":3.20,"peak_c":89.2,"radius_m":0.22},{"name":"feeder_joint_hot","x":13.5,"y":-2.95,"z":6.20,"peak_c":87.5,"radius_m":0.22},{"name":"aidc_busbar_hot","x":9.5,"y":2.95,"z":3.00,"peak_c":91.6,"radius_m":0.24},{"name":"bess_pcs_ok_l","x":0.05,"y":-2.95,"z":2.50,"peak_c":42.2,"radius_m":0.20},{"name":"bess_pcs_ok_r","x":1.95,"y":-2.95,"z":2.50,"peak_c":41.8,"radius_m":0.20},{"name":"aidc_led_cold","x":3.0,"y":2.95,"z":2.40,"peak_c":42.0,"radius_m":0.22}]'
+
+rgbt_fusion_detector:
+  ros__parameters:
+    hotspot_thresh_c: 65.0
+    igbt_only_thresh_c: 70.0
+    min_area_px: 120
+    deadband_norm: 0.05
+    # 基于 3D 世界坐标的台账语义映射：把双光通用故障细分为源网荷储具体电力部件缺陷名
+    zone_semantic_rules_json: '[{"raw_type":"igbt_overheat","x_min":-1.5,"x_max":3.5,"y_min":-5.0,"y_max":-1.0,"z_min":1.0,"z_max":4.5,"target_type":"bess_pcs_overheat"},{"raw_type":"busbar_thermal_burn","x_min":5.0,"x_max":10.5,"y_min":-5.0,"y_max":-1.0,"z_min":1.5,"z_max":5.0,"target_type":"pcc_terminal_burn"},{"raw_type":"igbt_overheat","x_min":11.5,"x_max":16.5,"y_min":-5.0,"y_max":-1.0,"z_min":4.5,"z_max":8.0,"target_type":"feeder_joint_overheat"},{"raw_type":"igbt_overheat","x_min":7.0,"x_max":12.5,"y_min":1.0,"y_max":5.0,"z_min":1.5,"z_max":4.8,"target_type":"aidc_busbar_overheat"},{"raw_type":"submodule_fault_led","x_min":0.5,"x_max":6.0,"y_min":1.0,"y_max":5.0,"z_min":1.0,"z_max":4.5,"target_type":"aidc_fault_led"}]'
+
+defect_mapper:
+  ros__parameters:
+    cluster_radius_m: 1.6
+    min_hits_to_confirm: 6
+    max_mapping_distance_m: 4.8
+    report_title: "新能源-储能-AI数据中心(源网荷储)谐波致热双光自主巡检诊断报告"
+
+corridor_mission_runner:
+  ros__parameters:
+    mission_name: "microgrid_aidc_demo"
+    enable_dynamic_nbv: true
+    nbv_standoff_m: 3.15
+    nbv_lateral_offset_m: 1.25
+    nbv_hover_sec: 1.7
+    nbv_dedup_radius_m: 1.8
+    # 9 段四区立体巡检 + 安全跨越 6.2m 架空配网线 + 自动返航降落归巢航线
+    waypoints_json: '[{"name":"WP1_TAKEOFF_CLIMB","x":-4.2,"y":0.0,"z":3.0,"yaw":0.0,"hover_sec":0.4,"servo":false},{"name":"WP2_BESS_PCS_STORAGE","x":1.0,"y":0.65,"z":2.5,"yaw":-1.5708,"hover_sec":2.4,"servo":true},{"name":"WP3_PCC_GRID_NODE","x":7.5,"y":0.65,"z":3.2,"yaw":-1.5708,"hover_sec":2.4,"servo":true},{"name":"WP4_CLIMB_TO_FEEDER","x":13.5,"y":0.65,"z":6.2,"yaw":-1.5708,"hover_sec":2.4,"servo":true},{"name":"WP5_CROSS_OVER_LINE","x":11.0,"y":0.0,"z":7.6,"yaw":1.5708,"hover_sec":0.4,"servo":false},{"name":"WP6_DESCEND_AIDC_BUS","x":9.5,"y":-0.65,"z":3.0,"yaw":1.5708,"hover_sec":2.4,"servo":true},{"name":"WP7_AIDC_CABINET_LED","x":3.0,"y":-0.65,"z":2.4,"yaw":1.5708,"hover_sec":2.4,"servo":true},{"name":"WP8_RTL_APPROACH","x":-4.2,"y":0.0,"z":3.2,"yaw":0.0,"hover_sec":0.4,"servo":false},{"name":"WP9_RTL_LANDING","x":-4.2,"y":0.0,"z":0.55,"yaw":0.0,"hover_sec":1.2,"servo":false}]'

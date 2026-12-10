@@ -36,6 +36,11 @@ DEFECT_COLORS: Dict[str, Tuple[float, float, float]] = {
     "igbt_overheat": (0.95, 0.20, 0.90),
     "busbar_thermal_burn": (1.0, 0.40, 0.05),
     "submodule_fault_led": (1.0, 0.12, 0.12),
+    "bess_pcs_overheat": (0.95, 0.20, 0.90),
+    "pcc_terminal_burn": (1.0, 0.40, 0.05),
+    "feeder_joint_overheat": (0.95, 0.20, 0.90),
+    "aidc_busbar_overheat": (0.95, 0.20, 0.90),
+    "aidc_fault_led": (1.0, 0.12, 0.12),
 }
 
 DEFECT_CN_NAMES: Dict[str, str] = {
@@ -45,6 +50,11 @@ DEFECT_CN_NAMES: Dict[str, str] = {
     "igbt_overheat": "IGBT功率模块隐性过热 (仅红外可见)",
     "busbar_thermal_burn": "直流母排端子烧蚀过热 (RGB-T双光确认)",
     "submodule_fault_led": "换流阀子模块旁路告警灯 (仅RGB可见)",
+    "bess_pcs_overheat": "储能变流器(PCS)高频振荡隐性过热 (仅红外可见)",
+    "pcc_terminal_burn": "并网节点(PCC)谐波接触烧蚀发热 (RGB-T双光确认)",
+    "feeder_joint_overheat": "高空配网架空线路耐张接头过热 (仅红外可见)",
+    "aidc_busbar_overheat": "AI数据中心配电铜排3次谐波集肤发热 (仅红外可见)",
+    "aidc_fault_led": "AI数据中心配电柜故障告警红灯 (仅RGB可见)",
 }
 
 

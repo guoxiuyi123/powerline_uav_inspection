@@ -1,10 +1,12 @@
-# 输电线路与换流阀厅双光 (RGB-T-D) 无人机自主视觉巡检系统 (`powerline_uav_inspection`)
+# 输电线路、换流阀厅及源-网-荷-储双光 (RGB-T-D) 无人机自主视觉巡检系统 (`powerline_uav_inspection`)
 
-面向 **ROS 2 Jazzy + Gazebo Harmonic** 的端到端电力与电力电子装备巡检无人机仿真开发工程。完整涵盖 **6-DoF 巡飞控制、可控 2 轴云台吊舱、6 级动态 TF2 坐标链、RGB-D/RGB-T 双光多模态 3D 融合定位、云台闭环视觉伺服 (IBVS)、视觉驱动动态 NBV 重规划与保护联动、高压净空安全速度门控、3D 空间聚类去重建图与图文报告生成**，并支持 **`yolo_ros` 权重零改代码热插拔**与**四宫格全链路演示 MP4 自动录制**。
+面向 **ROS 2 Jazzy + Gazebo Harmonic** 的端到端电力与新能源微网巡检无人机仿真开发工程。完整涵盖 **6-DoF 巡飞控制、可控 2 轴云台吊舱、6 级动态 TF2 坐标链、RGB-D/RGB-T 双光多模态 3D 融合定位、云台闭环视觉伺服 (IBVS)、视觉驱动动态 NBV 重规划与保护联动、高压净空安全速度门控、3D 空间聚类去重建图与图文报告生成**，并支持 **`yolo_ros` 权重零改代码热插拔**与**四宫格全链路演示 MP4 自动录制**。
 
-![四宫格双光自主巡检与动态NBV实测演示](./docs/assets/p5_quad_dashboard_preview.png)
+![P6 新能源+储能+AI数据中心四宫格实测演示](./docs/assets/p6_microgrid_aidc_preview.png)
 
-> **演示视频**：[`demos/valve_hall_rgbt_demo.mp4`](./demos/valve_hall_rgbt_demo.mp4)（`1280×720` H.264，**`1.14 MB`**，自动合成全景监控 + 云台 RGB + INFERNO 红外热图 + 动态 NBV 重规划与保护联动看板）。
+> **演示视频**：
+> - **P6 新能源+储能+AI 数据中心（源-网-荷-储）**：[`demos/microgrid_aidc_demo.mp4`](./demos/microgrid_aidc_demo.mp4)（`1280×720` H.264，**`1.32 MB`**，包含电网 THD 谐波状态、高空配网跨线、AIDC 遮挡 NBV 补拍与保护联动）
+> - **P5 双排换流阀厅功率模块巡检**：[`demos/valve_hall_rgbt_demo.mp4`](./demos/valve_hall_rgbt_demo.mp4)（`1280×720` H.264，**`1.14 MB`**）
 
 ---
 
@@ -54,6 +56,7 @@ odom (世界固定系)
 | **P3** | `Track-to-Map` 3D 空间聚类去重（`1.6m` 合并 + `8.5m` 精测窗）+ 全走廊 6 段避线自主巡检 + 图文报告导出 | **4/4 `[PASS]`**：全走廊自主巡飞完成；3 处缺陷零漏检零重复，命中帧 `[39, 50, 34]`，3D 定位误差分别为 **`0.19m` / `0.05m` / `0.18m`**；自动生成图文报告与最佳特写 `.png` | [P3 讲义](docs/P3_3D缺陷去重与自主巡检报告.md) |
 | **P4** | `yolo_ros` 电力权重热插拔 + `media_stream_publisher` 真实航拍回放 + `latency_profiler` 端到端基准探针 | **3 阶段全 `[PASS]`**：离线合成流 `3/3` 缺陷实时检出且中位延迟 **`5.18 ms`**；`yolo_defect_adapter` 完成 `yolo_msgs` YAML 映射与透传；Gazebo 仿真 `4.79 Hz` 下端到端中位延迟 **`108.0 ms`**，成功导出 JSON/Markdown 基准报告 | [P4 讲义](docs/P4_YOLO热插拔与延迟基准评测.md) |
 | **P5** | 双排大型换流阀厅 **RGB-T-D 双光立体巡检**：三模态互补融合 + 视觉驱动 **NBV 动态抵近重规划** + 保护联动 + RTL 自动返航 + **四宫格 H.264 MP4 自动录制** | **6/6 `[PASS]`**：全闭环 9 段双排立体巡飞+返航降落；触发 **3 次 NBV 动态插点**与 **4 次保护联动**（`DERATE_SUBMODULE_30PCT` 等）；4 处互补故障零漏检零重复，3D 定位误差 **`0.04m / 0.10m / 0.04m / 0.02m`**；导出 `1280×480` 双光报告与 `1.14 MB` 四宫格 MP4 | [P5 启动编排](src/inspection_bringup/launch/p5_valve_hall_rgbt.launch.py) |
+| **P6** | **新能源 + 储能 + AI 数据中心（源-网-荷-储）谐波/振荡致热双光巡检**：光伏/储能 PCS/并网 PCC/6.2m 架空线跨线/AIDC 遮挡铜排 + 台账语义映射 + 电网调控联动 | **6/6 `[PASS]`**：全闭环 9 段立体+高空跨线巡检与 RTL；触发 **4 次 NBV 动态插点**与 **5 次调控联动**（`LIMIT_PCS_DISCHARGE_30PCT` / `ACTIVATE_APF_DAMPING` 等）；5 处故障零漏检零重复，3D 定位误差 **`0.02m ~ 0.14m`**；导出双光报告与 `1.32 MB` 四宫格 MP4 | [P6 技术文档](docs/P6_新能源储能与AI数据中心双光巡检.md) |
 
 ---
 
@@ -71,18 +74,20 @@ odom (世界固定系)
 powerline_uav_inspection/
 ├── README.md
 ├── demos/
-│   └── valve_hall_rgbt_demo.mp4               # P5 自动录制生成的四宫格 1280x720 演示视频
+│   ├── valve_hall_rgbt_demo.mp4               # P5 换流阀厅四宫格 1280x720 演示视频
+│   └── microgrid_aidc_demo.mp4                # P6 源网荷储+AIDC 四宫格 1280x720 演示视频
 ├── docs/
-│   ├── assets/p5_quad_dashboard_preview.png   # 四宫格指挥大屏实测预览图
+│   ├── assets/                                # P5 / P6 四宫格实测预览图
 │   ├── P1_输电走廊仿真与云台无人机底座.md
 │   ├── P2_视觉伺服与高压安全避障.md
 │   ├── P3_3D缺陷去重与自主巡检报告.md
-│   └── P4_YOLO热插拔与延迟基准评测.md
-├── reports/                                   # P3/P5 巡检图文报告与 P4 延迟基准评测报告落盘目录
+│   ├── P4_YOLO热插拔与延迟基准评测.md
+│   └── P6_新能源储能与AI数据中心双光巡检.md
+├── reports/                                   # P3/P5/P6 巡检图文报告与 P4 延迟基准评测报告落盘目录
 ├── scripts/
 │   ├── sync_build.ps1 / sync_build.sh         # Windows -> WSL ~/powerline_uav_ws 一键同步编译
 │   ├── run_powerline_yolo.sh                  # 一键热插拔启动 ~/ros2_ws yolo_ros
-│   ├── check_p1.py ~ check_p5.py              # P1 ~ P5 端到端自动化验收脚本
+│   ├── check_p1.py ~ check_p6.py              # P1 ~ P6 端到端自动化验收脚本
 └── src/
     ├── inspection_interfaces/                 # [ament_cmake] FlyToWaypoint3D / SetGimbalAngle / GenerateReport / DefectDetection / DefectArray
     ├── inspection_description/                # [ament_python] 2轴云台无人机 Xacro + 输电走廊/双排换流阀厅 SDF + RViz 配置
@@ -125,6 +130,9 @@ ros2 launch inspection_bringup p4_eval_and_yolo.launch.py mode:=offline detector
 
 # P5：双排大型换流阀厅 RGB-T-D 双光立体巡检与动态 NBV 重规划
 ros2 launch inspection_bringup p5_valve_hall_rgbt.launch.py auto_start:=true
+
+# P6：新能源 + 储能 + AI 数据中心（源-网-荷-储）谐波致热双光立体巡检
+ros2 launch inspection_bringup p6_microgrid_aidc.launch.py auto_start:=true
 ```
 
 ### 3. 导出 P4 延迟基准报告或运行自动化验收（WSL2 终端 B）
@@ -136,8 +144,9 @@ source ~/powerline_uav_ws/install/setup.bash
 # 手动导出当前运行期延迟与 FPS 基准报告到 reports/benchmark_*
 ros2 service call /metrics/export_benchmark std_srvs/srv/Trigger "{}"
 
-# 运行 P3 / P4 / P5 自动化验收
+# 运行 P3 ~ P6 自动化验收
 python3 "/mnt/c/Users/Gxy/Desktop/Embodied AI/powerline_uav_inspection/scripts/check_p3.py"
 python3 "/mnt/c/Users/Gxy/Desktop/Embodied AI/powerline_uav_inspection/scripts/check_p4.py" --phase offline
 python3 "/mnt/c/Users/Gxy/Desktop/Embodied AI/powerline_uav_inspection/scripts/check_p5.py"
+python3 "/mnt/c/Users/Gxy/Desktop/Embodied AI/powerline_uav_inspection/scripts/check_p6.py"
 ```

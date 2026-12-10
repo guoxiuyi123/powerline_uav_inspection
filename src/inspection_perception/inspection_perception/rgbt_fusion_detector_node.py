@@ -38,6 +38,11 @@ FAULT_STYLES: Dict[str, Tuple[Tuple[int, int, int], Tuple[float, float, float]]]
     "igbt_overheat": ((230, 50, 240), (0.95, 0.20, 0.90)),
     "busbar_thermal_burn": ((20, 110, 255), (1.0, 0.40, 0.05)),
     "submodule_fault_led": ((35, 35, 255), (1.0, 0.12, 0.12)),
+    "bess_pcs_overheat": ((230, 50, 240), (0.95, 0.20, 0.90)),
+    "pcc_terminal_burn": ((20, 110, 255), (1.0, 0.40, 0.05)),
+    "feeder_joint_overheat": ((230, 50, 240), (0.95, 0.20, 0.90)),
+    "aidc_busbar_overheat": ((230, 50, 240), (0.95, 0.20, 0.90)),
+    "aidc_fault_led": ((35, 35, 255), (1.0, 0.12, 0.12)),
 }
 
 
@@ -58,6 +63,8 @@ class RgbtFusionDetectorNode(Node):
         self.declare_parameter("igbt_only_thresh_c", 70.0)
         self.declare_parameter("min_area_px", 120)
         self.declare_parameter("deadband_norm", 0.05)
+        self.declare_parameter("zone_semantic_rules_json", "[]")
+        self.zone_rules = self._parse_zone_rules(str(self.get_parameter("zone_semantic_rules_json").value))
 
         sensor_qos = QoSProfile(
             history=HistoryPolicy.KEEP_LAST,
@@ -92,6 +99,30 @@ class RgbtFusionDetectorNode(Node):
         self.get_logger().info(
             "rgbt_fusion_detector 已启动：正在融合 RGB + 红外温度场检测 IGBT 过热 / 母排烧蚀 / 旁路红灯。"
         )
+
+    @staticmethod
+    def _parse_zone_rules(raw_json: str):
+        import json as _json
+        try:
+            data = _json.loads(raw_json)
+            if isinstance(data, list):
+                return data
+        except _json.JSONDecodeError:
+            pass
+        return []
+
+    def _map_zone_semantic(self, raw_type: str, ox: float, oy: float, oz: float) -> str:
+        """若配置了 3D 区域台账规则，将通用模态故障名映射为具体电力设备台账故障名。"""
+        for rule in self.zone_rules:
+            if rule.get("raw_type") != raw_type:
+                continue
+            if (
+                float(rule.get("x_min", -1e6)) <= ox <= float(rule.get("x_max", 1e6))
+                and float(rule.get("y_min", -1e6)) <= oy <= float(rule.get("y_max", 1e6))
+                and float(rule.get("z_min", -1e6)) <= oz <= float(rule.get("z_max", 1e6))
+            ):
+                return str(rule.get("target_type", raw_type))
+        return raw_type
 
     def _on_thermal(self, msg: Image) -> None:
         self.latest_thermal_c = self.bridge.imgmsg_to_cv2(msg, desired_encoding="32FC1")
@@ -287,11 +318,14 @@ class RgbtFusionDetectorNode(Node):
             det.bbox_cx_norm = float(cx_norm)
             det.bbox_cy_norm = float(cy_norm)
 
-            bgr_col, rgb_col = FAULT_STYLES[fault_type]
+            bgr_col, rgb_col = FAULT_STYLES.get(fault_type, ((230, 50, 240), (0.95, 0.20, 0.90)))
             dist_txt = ""
             pt3d = self._project_3d(u, v, odom_frame, optical_frame)
             if pt3d is not None:
                 ox, oy, oz, dist_m = pt3d
+                fault_type = self._map_zone_semantic(fault_type, ox, oy, oz)
+                det.defect_type = fault_type
+                bgr_col, rgb_col = FAULT_STYLES.get(fault_type, ((230, 50, 240), (0.95, 0.20, 0.90)))
                 det.has_3d = True
                 det.position_in_odom.x = ox
                 det.position_in_odom.y = oy
@@ -307,7 +341,7 @@ class RgbtFusionDetectorNode(Node):
             # 在左 RGB 图与右红外图上同步叠加跨谱对应框
             rgb_label = (
                 f"{fault_type} [RGB BLIND]{dist_txt}"
-                if fault_type == "igbt_overheat"
+                if source_tag == "thermal_only"
                 else f"{fault_type} [{source_tag}]{dist_txt}"
             )
             therm_label = f"{fault_type} {t_val:.1f}C"

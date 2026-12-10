@@ -53,10 +53,12 @@ class DemoVideoRecorderNode(Node):
         )
         self.declare_parameter("fps", 10.0)
         self.declare_parameter("auto_record_on_mission", True)
+        self.declare_parameter("scene_profile", "valve_hall")
 
         self.output_video_path = str(self.get_parameter("output_video_path").value).strip()
         self.fps = max(5.0, float(self.get_parameter("fps").value))
         self.auto_record = bool(self.get_parameter("auto_record_on_mission").value)
+        self.scene_profile = str(self.get_parameter("scene_profile").value).strip().lower()
 
         sensor_qos = QoSProfile(
             history=HistoryPolicy.KEEP_LAST,
@@ -231,29 +233,47 @@ class DemoVideoRecorderNode(Node):
         cv2.rectangle(panel, (10, 8), (630, 218), (34, 39, 48), -1)
         cv2.rectangle(panel, (10, 8), (630, 218), (75, 85, 100), 1)
 
-        # 绘制停机坪 H (-3.8, 0.0)
-        hx0, hy0 = self._world_to_map(-4.55, 0.75)
-        hx1, hy1 = self._world_to_map(-3.05, -0.75)
+        # 绘制停机坪 H
+        if self.scene_profile == "microgrid_aidc":
+            hx0, hy0 = self._world_to_map(-5.0, 0.8)
+            hx1, hy1 = self._world_to_map(-3.4, -0.8)
+            hc = self._world_to_map(-4.2, 0.0)
+            equip_boxes = [
+                ("PV", -2.2, -4.8),
+                ("BESS", 1.0, -3.8),
+                ("PCC GRID", 7.5, -3.8),
+                ("FEEDER 6.2m", 13.5, -3.8),
+                ("AIDC RACK", 3.0, 3.8),
+                ("AIDC BUS", 9.5, 3.8),
+            ]
+        else:
+            hx0, hy0 = self._world_to_map(-4.55, 0.75)
+            hx1, hy1 = self._world_to_map(-3.05, -0.75)
+            hc = self._world_to_map(-3.8, 0.0)
+            equip_boxes = [
+                ("N1", 0.5, -3.8),
+                ("N2 BUS", 6.5, -3.8),
+                ("N3 OK", 12.5, -3.8),
+                ("S2", 4.5, 3.8),
+                ("S1", 12.5, 3.8),
+            ]
+
         cv2.rectangle(panel, (hx0, hy0), (hx1, hy1), (150, 75, 30), -1)
         cv2.rectangle(panel, (hx0, hy0), (hx1, hy1), (40, 200, 240), 1)
-        hc = self._world_to_map(-3.8, 0.0)
         cv2.putText(panel, "H", (hc[0] - 5, hc[1] + 5), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 255, 255), 1, cv2.LINE_AA)
 
-        # 绘制北排 (N1, N2, N3) 与南排 (S1, S2) 设备框
-        equip_boxes = [
-            ("N1", 0.5, -3.8),
-            ("N2 BUS", 6.5, -3.8),
-            ("N3 OK", 12.5, -3.8),
-            ("S2", 4.5, 3.8),
-            ("S1", 12.5, 3.8),
-        ]
+        if self.scene_profile == "microgrid_aidc":
+            w0 = self._world_to_map(16.0, -3.8)
+            w1 = self._world_to_map(16.0, 3.8)
+            cv2.line(panel, w0, w1, (100, 180, 220), 2, cv2.LINE_AA)
+
         for label, ex, ey in equip_boxes:
             p0 = self._world_to_map(ex - 1.4, ey + 0.75)
             p1 = self._world_to_map(ex + 1.4, ey - 0.75)
             cv2.rectangle(panel, p0, p1, (70, 76, 86), -1)
             cv2.rectangle(panel, p0, p1, (140, 150, 165), 1)
-            cp = self._world_to_map(ex - 0.9, ey)
-            cv2.putText(panel, label, (cp[0], cp[1] + 4), cv2.FONT_HERSHEY_SIMPLEX, 0.36, (215, 220, 225), 1, cv2.LINE_AA)
+            cp = self._world_to_map(ex - 1.0, ey)
+            cv2.putText(panel, label, (cp[0], cp[1] + 4), cv2.FONT_HERSHEY_SIMPLEX, 0.34, (215, 220, 225), 1, cv2.LINE_AA)
 
         # 绘制实际飞行航迹（青色）
         if len(self.flight_trail) >= 2:
@@ -270,7 +290,12 @@ class DemoVideoRecorderNode(Node):
         # 绘制已确认 3D 故障位置
         for idx, (text, fx, fy) in enumerate(self.confirmed_faults, start=1):
             fp = self._world_to_map(fx, fy)
-            col = (230, 60, 240) if "igbt" in text else ((20, 120, 255) if "busbar" in text else (40, 40, 255))
+            if "burn" in text:
+                col = (20, 120, 255)
+            elif "led" in text:
+                col = (40, 40, 255)
+            else:
+                col = (230, 60, 240)
             cv2.circle(panel, fp, 7, col, -1)
             cv2.circle(panel, fp, 8, (255, 255, 255), 1)
             cv2.putText(panel, f"F{idx}", (fp[0] + 8, fp[1] + 4), cv2.FONT_HERSHEY_SIMPLEX, 0.38, (255, 255, 255), 1, cv2.LINE_AA)
@@ -295,10 +320,20 @@ class DemoVideoRecorderNode(Node):
 
         # 下部深色仪表盘
         status_clean = _sanitize_ascii_status(self.mission_status)
-        cv2.putText(
-            panel, f"PHASE: {status_clean}", (16, 250),
-            cv2.FONT_HERSHEY_SIMPLEX, 0.56, (100, 240, 255), 2, cv2.LINE_AA
-        )
+        if self.scene_profile == "microgrid_aidc":
+            cv2.putText(
+                panel, "GRID THD: 8.6% [HARMONIC] | AIDC LOAD SURGE", (16, 238),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.44, (80, 200, 255), 1, cv2.LINE_AA
+            )
+            cv2.putText(
+                panel, f"PHASE: {status_clean}", (16, 260),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.50, (100, 240, 255), 2, cv2.LINE_AA
+            )
+        else:
+            cv2.putText(
+                panel, f"PHASE: {status_clean}", (16, 250),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.56, (100, 240, 255), 2, cv2.LINE_AA
+            )
         cv2.putText(
             panel,
             f"NBV REPLANS: {self.nbv_replan_count}   |   CONFIRMED FAULTS: {len(self.confirmed_faults)}   |   LINK CMDS: {self.protection_count}",
