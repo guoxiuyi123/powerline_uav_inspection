@@ -1,4 +1,4 @@
-# P6「风-光-储-网-荷 (AIDC)」高保真电-热-视觉双向闭环自主巡检配置
+# P6「风-光-储-网-荷 (AIDC)」谐波致热背景下的无人机双光巡检、遮挡绕飞与分级告警上报配置
 
 microgrid_electrothermal_sim:
   ros__parameters:
@@ -34,8 +34,8 @@ corridor_mission_runner:
   ros__parameters:
     mission_name: "microgrid_aidc_demo"
     enable_dynamic_nbv: true
-    enable_telemetry_priority: true
-    cooling_verify_sec: 2.2
+    enable_telemetry_priority: false
+    cooling_verify_sec: 0.0
     occlusion_nbv_offset_m: 1.50
     nbv_standoff_m: 3.15
     nbv_lateral_offset_m: 1.25

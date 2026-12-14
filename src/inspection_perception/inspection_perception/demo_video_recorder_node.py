@@ -80,7 +80,9 @@ class DemoVideoRecorderNode(Node):
         self.nbv_replan_count: int = 0
         self.protection_count: int = 0
         self.cooling_verified_count: int = 0
-        self.last_protection_code: str = "NONE (NORMAL OPERATION)"
+        self.last_protection_code: str = (
+            "MONITORING" if self.scene_profile == "microgrid_aidc" else "NONE (NORMAL OPERATION)"
+        )
 
         self.latest_thd_pct: float = 2.6
         self.latest_aidc_mw: float = 4.2
@@ -223,7 +225,9 @@ class DemoVideoRecorderNode(Node):
         self.cooling_verified_count = 0
         self.thd_history.clear()
         self.temp_history.clear()
-        self.last_protection_code = "NONE (MONITORING)"
+        self.last_protection_code = (
+            "MONITORING" if self.scene_profile == "microgrid_aidc" else "NONE (MONITORING)"
+        )
         self.frames_written = 0
         self.finish_deadline = None
         self.last_exported_path = ""
@@ -414,7 +418,7 @@ class DemoVideoRecorderNode(Node):
             )
             cv2.putText(
                 panel,
-                f"NBV: {self.nbv_replan_count}  |  FAULTS: {len(self.confirmed_faults)}  |  COOLING OK: {self.cooling_verified_count}",
+                f"NBV: {self.nbv_replan_count}  |  FAULTS: {len(self.confirmed_faults)}  |  ALERTS: {self.protection_count}",
                 (16, 284),
                 cv2.FONT_HERSHEY_SIMPLEX,
                 0.44,
@@ -438,17 +442,18 @@ class DemoVideoRecorderNode(Node):
                 cv2.LINE_AA,
             )
 
-        is_alarm = not self.last_protection_code.startswith("NONE")
+        is_alarm = self.last_protection_code not in ("NONE (MONITORING)", "NONE (NORMAL OPERATION)", "MONITORING")
         bar_col = (25, 65, 185) if is_alarm else (45, 52, 62)
         border_col = (30, 140, 255) if is_alarm else (90, 100, 115)
         cv2.rectangle(panel, (14, 300), (626, 346), bar_col, -1)
         cv2.rectangle(panel, (14, 300), (626, 346), border_col, 1)
+        bar_prefix = "FAULT ALERT (UPLINK)" if self.scene_profile == "microgrid_aidc" else "PROTECTION CMD"
         cv2.putText(
             panel,
-            f"PROTECTION CMD: {self.last_protection_code}",
+            f"{bar_prefix}: {self.last_protection_code}",
             (24, 330),
             cv2.FONT_HERSHEY_SIMPLEX,
-            0.52,
+            0.49 if self.scene_profile == "microgrid_aidc" else 0.52,
             (255, 255, 255),
             2,
             cv2.LINE_AA,
@@ -474,9 +479,10 @@ class DemoVideoRecorderNode(Node):
         br = self._render_dashboard_panel()
 
         # 左上全景加标题角标
+        ov_title = "3D MICROGRID OVERVIEW" if self.scene_profile == "microgrid_aidc" else "3D HALL OVERVIEW CAM"
         cv2.rectangle(tl, (0, 0), (265, 28), (18, 22, 28), -1)
         cv2.putText(
-            tl, "3D HALL OVERVIEW CAM", (10, 20),
+            tl, ov_title, (10, 20),
             cv2.FONT_HERSHEY_SIMPLEX, 0.52, (120, 240, 255), 1, cv2.LINE_AA
         )
 

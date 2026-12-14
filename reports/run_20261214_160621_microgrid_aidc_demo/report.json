@@ -1,0 +1,102 @@
+{
+  "run_id": "run_20261214_160621_microgrid_aidc_demo",
+  "generated_at": "2026-12-14T16:06:22.341792",
+  "confirmed_defect_count": 5,
+  "defects": [
+    {
+      "id": 1,
+      "cluster_id": 1,
+      "defect_type": "bess_pcs_overheat",
+      "defect_name_cn": "储能变流器(PCS)高频振荡隐性过热 (仅红外可见)",
+      "detector_source": "thermal_only",
+      "position_in_odom": {
+        "x": 1.131,
+        "y": -2.998,
+        "z": 2.525
+      },
+      "min_distance_m": 2.941,
+      "hits": 52,
+      "max_confidence": 0.93,
+      "image_filename": "defect_1_bess_pcs_overheat.png",
+      "image_path": "/mnt/c/Users/Gxy/Desktop/Embodied AI/powerline_uav_inspection/reports/run_20261214_160621_microgrid_aidc_demo/defect_1_bess_pcs_overheat.png",
+      "first_seen": "2026-12-14 16:03:40",
+      "last_seen": "2026-12-14 16:04:10"
+    },
+    {
+      "id": 2,
+      "cluster_id": 2,
+      "defect_type": "pcc_terminal_burn",
+      "defect_name_cn": "并网节点(PCC)谐波接触烧蚀发热 (RGB-T双光确认)",
+      "detector_source": "rgbt_fusion",
+      "position_in_odom": {
+        "x": 7.594,
+        "y": -2.917,
+        "z": 3.213
+      },
+      "min_distance_m": 2.971,
+      "hits": 40,
+      "max_confidence": 0.97,
+      "image_filename": "defect_2_pcc_terminal_burn.png",
+      "image_path": "/mnt/c/Users/Gxy/Desktop/Embodied AI/powerline_uav_inspection/reports/run_20261214_160621_microgrid_aidc_demo/defect_2_pcc_terminal_burn.png",
+      "first_seen": "2026-12-14 16:04:13",
+      "last_seen": "2026-12-14 16:04:36"
+    },
+    {
+      "id": 3,
+      "cluster_id": 4,
+      "defect_type": "feeder_joint_overheat",
+      "defect_name_cn": "高空配网架空线路耐张接头过热 (仅红外可见)",
+      "detector_source": "thermal_only",
+      "position_in_odom": {
+        "x": 13.449,
+        "y": -2.875,
+        "z": 6.216
+      },
+      "min_distance_m": 2.953,
+      "hits": 37,
+      "max_confidence": 0.93,
+      "image_filename": "defect_3_feeder_joint_overheat.png",
+      "image_path": "/mnt/c/Users/Gxy/Desktop/Embodied AI/powerline_uav_inspection/reports/run_20261214_160621_microgrid_aidc_demo/defect_3_feeder_joint_overheat.png",
+      "first_seen": "2026-12-14 16:04:41",
+      "last_seen": "2026-12-14 16:05:00"
+    },
+    {
+      "id": 4,
+      "cluster_id": 6,
+      "defect_type": "aidc_busbar_overheat",
+      "defect_name_cn": "AI数据中心配电铜排3次谐波集肤发热 (仅红外可见)",
+      "detector_source": "thermal_only",
+      "position_in_odom": {
+        "x": 9.358,
+        "y": 2.877,
+        "z": 2.945
+      },
+      "min_distance_m": 2.364,
+      "hits": 53,
+      "max_confidence": 0.93,
+      "image_filename": "defect_4_aidc_busbar_overheat.png",
+      "image_path": "/mnt/c/Users/Gxy/Desktop/Embodied AI/powerline_uav_inspection/reports/run_20261214_160621_microgrid_aidc_demo/defect_4_aidc_busbar_overheat.png",
+      "first_seen": "2026-12-14 16:05:15",
+      "last_seen": "2026-12-14 16:05:42"
+    },
+    {
+      "id": 5,
+      "cluster_id": 7,
+      "defect_type": "aidc_fault_led",
+      "defect_name_cn": "AI数据中心配电柜故障告警红灯 (仅RGB可见)",
+      "detector_source": "rgb_only",
+      "position_in_odom": {
+        "x": 2.984,
+        "y": 2.916,
+        "z": 2.416
+      },
+      "min_distance_m": 3.286,
+      "hits": 19,
+      "max_confidence": 0.92,
+      "image_filename": "defect_5_aidc_fault_led.png",
+      "image_path": "/mnt/c/Users/Gxy/Desktop/Embodied AI/powerline_uav_inspection/reports/run_20261214_160621_microgrid_aidc_demo/defect_5_aidc_fault_led.png",
+      "first_seen": "2026-12-14 16:05:46",
+      "last_seen": "2026-12-14 16:05:58"
+    }
+  ]
+}

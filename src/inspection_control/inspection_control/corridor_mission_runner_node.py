@@ -49,11 +49,11 @@ PROTECTION_MAP: Dict[str, Tuple[str, str]] = {
     "igbt_overheat": ("DERATE_SUBMODULE_30PCT", "检测到 IGBT 隐性热过载，联动子模块降额 30% 并增强阀冷风量"),
     "busbar_thermal_burn": ("ALARM_BUSBAR_THERMAL_RUNAWAY", "检测到直流母排焦灼过热，触发母排热失控告警并记录定位"),
     "submodule_fault_led": ("CHECK_BYPASS_RELAY", "检测到子模块旁路故障红灯，提示核查旁路晶闸管/继电器状态"),
-    "bess_pcs_overheat": ("LIMIT_PCS_DISCHARGE_30PCT", "检测到储能 PCS 高频振荡隐性过热，联动限制充放电功率 30%"),
-    "pcc_terminal_burn": ("ACTIVATE_APF_DAMPING", "检测到并网节点 PCC 谐波接触烧蚀发热，投入有源电力滤波器 APF 阻尼抑制"),
-    "feeder_joint_overheat": ("REROUTE_FEEDER_LOAD", "检测到高空架空配网接头谐波集肤效应过热，提示配网负荷转供"),
-    "aidc_busbar_overheat": ("SHED_AIDC_NONCRITICAL_LOAD", "检测到 AI 数据中心配电铜排 3 次谐波过热，触发非关键算力负载有序降载"),
-    "aidc_fault_led": ("INSPECT_AIDC_BREAKER", "检测到 AI 数据中心配电柜故障红灯告警，提示核查断路器及馈线状态"),
+    "bess_pcs_overheat": ("ALERT_L1_BESS_PCS_HOTSPOT", "检出储能 PCS 隐性过热，已3D定位并上报后台运维接口"),
+    "pcc_terminal_burn": ("ALERT_L1_PCC_THERMAL_BURN", "检出并网节点 PCC 谐波烧蚀过热，已定位并推送运维核查告警"),
+    "feeder_joint_overheat": ("ALERT_L2_FEEDER_JOINT_HOT", "检出 6.2m 架空配网接头集肤发热，已上报线路巡检工单"),
+    "aidc_busbar_overheat": ("ALERT_L1_AIDC_BUSBAR_HOT", "绕柱补拍检出 AIDC 配电铜排 3 次谐波过热，已上报告警"),
+    "aidc_fault_led": ("ALERT_L2_AIDC_CABINET_LED", "检出 AIDC 配电柜外观故障红灯告警，已推送运维核查"),
 }
 
 THERMAL_NBV_FAULT_TYPES = {
@@ -298,8 +298,13 @@ class CorridorMissionRunnerNode(Node):
             "position": {"x": round(fx, 3), "y": round(fy, 3), "z": round(fz, 3)},
             "message": cn_msg,
         }
-        self.protection_pub.publish(String(data=json.dumps(payload, ensure_ascii=False)))
-        self.get_logger().warn(f"[保护联动] {action_code} @ ({fx:.2f}, {fy:.2f}, {fz:.2f}) - {cn_msg}")
+        if action_code.startswith("ALERT_"):
+            payload["interface_mode"] = "inspection_alert_uplink"
+            self.protection_pub.publish(String(data=json.dumps(payload, ensure_ascii=False)))
+            self.get_logger().warn(f"[分级告警上报] {action_code} @ ({fx:.2f}, {fy:.2f}, {fz:.2f}) - {cn_msg}")
+        else:
+            self.protection_pub.publish(String(data=json.dumps(payload, ensure_ascii=False)))
+            self.get_logger().warn(f"[保护联动] {action_code} @ ({fx:.2f}, {fy:.2f}, {fz:.2f}) - {cn_msg}")
 
     def _process_nbv_after_hover(self) -> None:
         """分析刚结束的观测帧样本；若发现新热故障则发布联动指令并立即执行对称双视角 NBV 抵近复检。"""
