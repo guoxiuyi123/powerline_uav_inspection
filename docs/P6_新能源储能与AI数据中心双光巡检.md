@@ -28,9 +28,9 @@
    - 巡检 AIDC 配电铜排时，前方存在钢结构立柱遮挡，`corridor_mission_runner` 结合 `/camera/depth/image_raw` 识别前景立柱遮挡，自动将双视角 NBV 侧移偏移从 `1.25 m` 扩大至 `1.50 m`（日志标注 `[遮挡避让]`），从立柱左右两侧完成无遮挡补拍取证。
 3. **分级告警上报与后台运维接口预留 (`interface_mode: inspection_alert_uplink`)**：
    - 无人机完成 3D 定位与复检取证后，面向后台调度/运维系统发布标准化分级告警 JSON（包含时间戳、故障台账名、分级告警码、精确 3D 世界坐标与现场描述），预留给电网侧调度或人工运维工单系统消费。
-4. **高保真四区 3D 园区与四宫格实时监测示波器 MP4**：
+4. **高保真四区 3D 园区与四宫格宽幅 2D 巡检大屏 MP4**：
    - 园区资产 (`microgrid_aidc_park.sdf`) 包含：沥青巡检道路与白色边线、`H` 标停机坪、旋转风电机组 (`wind_turbine_source`)、双排铝框光伏阵列与逆变器 (`pv_array_source`)、带散热百叶与顶置空调的储能集装箱 (`bess_storage_unit`)、带散热片与 3 根瓷瓶套管的 PCC 油浸式变压器 (`pcc_substation`)、6.2 m 架空配网线与绝缘子串 (`distribution_feeder`)，以及双层玻璃幕墙+4 座楼顶冷却塔+前侧遮挡立柱的 AIDC 智算大楼 (`aidc_datacenter`)。
-   - `demo_video_recorder` 在 `scene_profile == "microgrid_aidc"` 下左上标题显示 `3D MICROGRID OVERVIEW`，中下内置 `620×54` 双通道实时监测示波器（青色 `THD %` + 橙色 `T_max °C` + `AIDC MW`），底部实时展示 `NBV | FAULTS | ALERTS` 与 `FAULT ALERT (UPLINK)` 状态条。
+   - `demo_video_recorder` 在 `scene_profile == "microgrid_aidc"` 下左上标题显示 `3D MICROGRID OVERVIEW`，右下采用宽幅 **2D 园区航迹图 + 黄色 NBV 绕障插点 + 实时 `PHASE` / `NBV REPLANS | CONFIRMED FAULTS | ALERTS` + `FAULT ALERT (UPLINK)` 分级告警栏**。
    - 同时保留了 `clearance_safety_guard_node.py` 低空地面深度误检豁免（`min_active_altitude_m: 1.25` 并在空中 `RETREAT` 时透传 `linear.z`）修复。
 
 ---
@@ -54,7 +54,7 @@
 - **动态红外渲染节点**：[`src/inspection_perception/inspection_perception/thermal_camera_sim_node.py`](../src/inspection_perception/inspection_perception/thermal_camera_sim_node.py)
 - **巡检调度、遮挡感知 NBV 与告警上报节点**：[`src/inspection_control/inspection_control/corridor_mission_runner_node.py`](../src/inspection_control/inspection_control/corridor_mission_runner_node.py)
 - **高压净空门控节点**：[`src/inspection_perception/inspection_perception/clearance_safety_guard_node.py`](../src/inspection_perception/inspection_perception/clearance_safety_guard_node.py)
-- **四宫格监测示波器录制节点**：[`src/inspection_perception/inspection_perception/demo_video_recorder_node.py`](../src/inspection_perception/inspection_perception/demo_video_recorder_node.py)
+- **四宫格宽幅 2D 巡检仪表盘录制节点**：[`src/inspection_perception/inspection_perception/demo_video_recorder_node.py`](../src/inspection_perception/inspection_perception/demo_video_recorder_node.py)
 - **P6 任务参数与启动文件**：[`config/microgrid_aidc_mission.yaml`](../src/inspection_bringup/config/microgrid_aidc_mission.yaml) / [`launch/p6_microgrid_aidc.launch.py`](../src/inspection_bringup/launch/p6_microgrid_aidc.launch.py)
 - **台账语义映射 (`zone_semantic_rules_json`)**：`rgbt_fusion_detector` 首先基于 RGB/红外特征完成算法融合判定与 3D 反投影，随后按缺陷落入的 3D 设备区台账边界自动映射为标准化电力部件故障名。
 
@@ -62,16 +62,16 @@
 
 ## 五、 本机最新实测验收结果 (`check_p6.py` 7/7 `[PASS]`)
 
-- **全流程顺序巡检与报告**：9 段四区顺序立体+高空跨线航线（`WP1 -> WP2(BESS) -> WP3(PCC) -> WP4(FEEDER) -> WP5(CROSS) -> WP6(AIDC BUS) -> WP7(AIDC RACK) -> WP8/WP9(RTL)`）顺利完成，导出报告目录 `reports/run_20261214_160621_microgrid_aidc_demo`；
+- **全流程顺序巡检与报告**：9 段四区顺序立体+高空跨线航线（`WP1 -> WP2(BESS) -> WP3(PCC) -> WP4(FEEDER) -> WP5(CROSS) -> WP6(AIDC BUS) -> WP7(AIDC RACK) -> WP8/WP9(RTL)`）顺利完成，导出报告目录 `reports/run_20261214_162009_microgrid_aidc_demo`；
 - **遮挡感知 NBV 与分级告警上报**：全程触发 **4 次对称双视角 NBV 动态插点**（含 AIDC 铜排 1 次 `[遮挡避让]` 绕柱补拍）与 **5 次标准化分级告警上报**（`['ALERT_L1_BESS_PCS_HOTSPOT', 'ALERT_L1_PCC_THERMAL_BURN', 'ALERT_L2_FEEDER_JOINT_HOT', 'ALERT_L1_AIDC_BUSBAR_HOT', 'ALERT_L2_AIDC_CABINET_LED']`）；
 - **背景致热监测与纯巡检边界**：AIDC 负荷脉冲阶跃峰值 **`12.09 MW`**、电网谐波 **`THD 峰值 = 8.96%`**，巡检侧零越界控制/降温行为；
-- **3D 定位与聚类去重精度**：5 处故障零漏检、零重复，命中帧 `[52, 40, 37, 53, 19]`，3D 世界坐标误差全部 `< 0.75 m`：
-  - `bess_pcs_overheat`: **`0.14 m`**
-  - `pcc_terminal_burn`: **`0.10 m`**
+- **3D 定位与聚类去重精度**：5 处故障零漏检、零重复，命中帧 `[66, 61, 57, 77, 29]`，3D 世界坐标误差全部 `< 0.75 m`：
+  - `bess_pcs_overheat`: **`0.07 m`**
+  - `pcc_terminal_burn`: **`0.08 m`**
   - `feeder_joint_overheat`: **`0.09 m`**
-  - `aidc_busbar_overheat`: **`0.17 m`**
-  - `aidc_fault_led`: **`0.04 m`**
-- **双光特写与高清演示视频**：5 张 `1280×480` 左 RGB + 右红外并排特写图全部有效；自动录制 [`demos/microgrid_aidc_demo.mp4`](../demos/microgrid_aidc_demo.mp4)（`1280×720` H.264，525 帧，`1.56 MB`）。
+  - `aidc_busbar_overheat`: **`0.10 m`**
+  - `aidc_fault_led`: **`0.07 m`**
+- **双光特写与高清演示视频**：5 张 `1280×480` 左 RGB + 右红外并排特写图全部有效；自动录制 [`demos/microgrid_aidc_demo.mp4`](../demos/microgrid_aidc_demo.mp4)（`1280×720` H.264，519 帧，`1.71 MB`）。
 
 ![P6 风光储网荷与 AIDC 谐波致热双光巡检四宫格预览](./assets/p6_microgrid_aidc_preview.png)
 
@@ -83,7 +83,7 @@
 # 1. 在 Windows 同步编译更新到 WSL2 ~/powerline_uav_ws
 powershell -ExecutionPolicy Bypass -File "c:\Users\Gxy\Desktop\Embodied AI\powerline_uav_inspection\scripts\sync_build.ps1"
 
-# 2. WSL2 终端 A：启动 P6 园区双光巡检 + RViz2 + 自动录制四宫格示波器 MP4
+# 2. WSL2 终端 A：启动 P6 园区双光巡检 + RViz2 + 自动录制四宫格 MP4
 source /opt/ros/jazzy/setup.bash
 source ~/powerline_uav_ws/install/setup.bash
 ros2 launch inspection_bringup p6_microgrid_aidc.launch.py auto_start:=true

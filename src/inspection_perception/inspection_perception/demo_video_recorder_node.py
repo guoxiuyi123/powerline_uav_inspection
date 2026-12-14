@@ -279,14 +279,12 @@ class DemoVideoRecorderNode(Node):
         """渲染右下象限 640x360 俯视重规划航迹图 + 电力电子保护联动仪表盘。"""
         panel = np.full((360, 640, 3), (24, 28, 34), dtype=np.uint8)
 
-        map_y1 = 176 if self.scene_profile == "microgrid_aidc" else 218
+        map_y1 = 218
         cv2.rectangle(panel, (10, 8), (630, map_y1), (34, 39, 48), -1)
         cv2.rectangle(panel, (10, 8), (630, map_y1), (75, 85, 100), 1)
 
         def _m(wx: float, wy: float) -> Tuple[int, int]:
             px, py = self._world_to_map(wx, wy)
-            if self.scene_profile == "microgrid_aidc":
-                py = int(round(12.0 + ((py - 14.0) / 196.0) * 158.0))
             return px, max(12, min(map_y1 - 4, py))
 
         # 绘制停机坪 H
@@ -375,72 +373,26 @@ class DemoVideoRecorderNode(Node):
             cv2.FONT_HERSHEY_SIMPLEX, 0.38, (200, 210, 220), 1, cv2.LINE_AA
         )
 
-        # P6 电-热双向闭环实时双通道示波器 (THD % 与 Peak Temp °C)
         status_clean = _sanitize_ascii_status(self.mission_status)
-        if self.scene_profile == "microgrid_aidc":
-            cv2.rectangle(panel, (10, 182), (630, 236), (18, 22, 28), -1)
-            cv2.rectangle(panel, (10, 182), (630, 236), (65, 78, 95), 1)
-
-            if len(self.thd_history) >= 2:
-                thd_pts = []
-                n_pts = len(self.thd_history)
-                for i, val in enumerate(self.thd_history):
-                    sx = int(round(16.0 + (i / max(1, n_pts - 1)) * 395.0))
-                    sy = int(round(230.0 - (min(10.0, max(1.0, val)) - 1.0) / 9.0 * 40.0))
-                    thd_pts.append((sx, sy))
-                cv2.polylines(panel, [np.array(thd_pts, dtype=np.int32)], False, (240, 210, 60), 2, cv2.LINE_AA)
-
-            if len(self.temp_history) >= 2:
-                t_pts = []
-                n_pts = len(self.temp_history)
-                for i, val in enumerate(self.temp_history):
-                    sx = int(round(16.0 + (i / max(1, n_pts - 1)) * 395.0))
-                    sy = int(round(230.0 - (min(100.0, max(35.0, val)) - 35.0) / 65.0 * 40.0))
-                    t_pts.append((sx, sy))
-                cv2.polylines(panel, [np.array(t_pts, dtype=np.int32)], False, (40, 130, 255), 2, cv2.LINE_AA)
-
-            cv2.putText(
-                panel, f"THD: {self.latest_thd_pct:.1f}%  (CYAN)", (424, 200),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.39, (240, 220, 80), 1, cv2.LINE_AA
-            )
-            cv2.putText(
-                panel, f"T_max: {self.latest_t_peak:.1f}C (ORG)", (424, 218),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.39, (60, 150, 255), 1, cv2.LINE_AA
-            )
-            cv2.putText(
-                panel, f"AIDC: {self.latest_aidc_mw:.1f} MW", (424, 233),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.36, (180, 200, 220), 1, cv2.LINE_AA
-            )
-
-            cv2.putText(
-                panel, f"PHASE: {status_clean}", (16, 260),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.48, (100, 240, 255), 2, cv2.LINE_AA
-            )
-            cv2.putText(
-                panel,
-                f"NBV: {self.nbv_replan_count}  |  FAULTS: {len(self.confirmed_faults)}  |  ALERTS: {self.protection_count}",
-                (16, 284),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.44,
-                (225, 230, 235),
-                1,
-                cv2.LINE_AA,
-            )
-        else:
-            cv2.putText(
-                panel, f"PHASE: {status_clean}", (16, 250),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.56, (100, 240, 255), 2, cv2.LINE_AA
-            )
-            cv2.putText(
-                panel,
-                f"NBV REPLANS: {self.nbv_replan_count}   |   CONFIRMED FAULTS: {len(self.confirmed_faults)}   |   LINK CMDS: {self.protection_count}",
-                (16, 282),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.46,
-                (225, 230, 235),
-                1,
-                cv2.LINE_AA,
-            )
+        cv2.putText(
+            panel, f"PHASE: {status_clean}", (16, 250),
+            cv2.FONT_HERSHEY_SIMPLEX, 0.52, (100, 240, 255), 2, cv2.LINE_AA
+        )
+        stat_tail = (
+            f"ALERTS: {self.protection_count}"
+            if self.scene_profile == "microgrid_aidc"
+            else f"LINK CMDS: {self.protection_count}"
+        )
+        cv2.putText(
+            panel,
+            f"NBV REPLANS: {self.nbv_replan_count}   |   CONFIRMED FAULTS: {len(self.confirmed_faults)}   |   {stat_tail}",
+            (16, 282),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.46,
+            (225, 230, 235),
+            1,
+            cv2.LINE_AA,
+        )
 
         is_alarm = self.last_protection_code not in ("NONE (MONITORING)", "NONE (NORMAL OPERATION)", "MONITORING")
         bar_col = (25, 65, 185) if is_alarm else (45, 52, 62)
