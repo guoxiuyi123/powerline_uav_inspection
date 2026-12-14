@@ -1,4 +1,10 @@
-# P6「新能源 + 储能 + AI 数据中心（源-网-荷-储）」谐波/振荡致热双光自主巡检配置
+# P6「风-光-储-网-荷 (AIDC)」高保真电-热-视觉双向闭环自主巡检配置
+
+microgrid_electrothermal_sim:
+  ros__parameters:
+    ambient_temp_c: 26.5
+    tau_heat_sec: 1.8
+    tau_cool_sec: 4.6
 
 thermal_camera_sim:
   ros__parameters:
@@ -28,6 +34,9 @@ corridor_mission_runner:
   ros__parameters:
     mission_name: "microgrid_aidc_demo"
     enable_dynamic_nbv: true
+    enable_telemetry_priority: true
+    cooling_verify_sec: 2.2
+    occlusion_nbv_offset_m: 1.50
     nbv_standoff_m: 3.15
     nbv_lateral_offset_m: 1.25
     nbv_hover_sec: 1.7

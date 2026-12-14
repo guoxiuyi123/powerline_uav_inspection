@@ -16,6 +16,7 @@ from typing import Optional
 
 from cv_bridge import CvBridge
 from geometry_msgs.msg import Twist
+from nav_msgs.msg import Odometry
 import numpy as np
 import rclpy
 from rclpy.node import Node
@@ -33,6 +34,7 @@ class ClearanceSafetyGuardNode(Node):
         self.declare_parameter("caution_distance_m", 2.8)
         self.declare_parameter("retreat_distance_m", 2.0)
         self.declare_parameter("retreat_speed", 0.6)
+        self.declare_parameter("min_active_altitude_m", 1.25)
         self.declare_parameter("enabled", True)
 
         sensor_qos = QoSProfile(
@@ -45,12 +47,16 @@ class ClearanceSafetyGuardNode(Node):
         self.bridge = CvBridge()
         self.min_clearance_m: float = 20.0
         self.has_depth: bool = False
+        self.current_z: Optional[float] = None
         self.latest_nav_cmd: Twist = Twist()
         self.last_nav_time: Optional[float] = None
         self._last_warn_t: float = 0.0
 
         self.create_subscription(
             Image, "/camera/depth/image_raw", self._on_depth, sensor_qos
+        )
+        self.create_subscription(
+            Odometry, "/uav/odom", self._on_odom, 10
         )
         self.create_subscription(
             Twist, "/uav/cmd_vel_nav", self._on_nav_cmd, 10
@@ -80,6 +86,9 @@ class ClearanceSafetyGuardNode(Node):
         else:
             self.min_clearance_m = 20.0
 
+    def _on_odom(self, msg: Odometry) -> None:
+        self.current_z = float(msg.pose.pose.position.z)
+
     def _on_nav_cmd(self, msg: Twist) -> None:
         self.latest_nav_cmd = msg
         self.last_nav_time = time.monotonic()
@@ -89,6 +98,7 @@ class ClearanceSafetyGuardNode(Node):
         caution_d = float(self.get_parameter("caution_distance_m").value)
         retreat_d = float(self.get_parameter("retreat_distance_m").value)
         retreat_v = float(self.get_parameter("retreat_speed").value)
+        min_active_alt = float(self.get_parameter("min_active_altitude_m").value)
         enabled = bool(self.get_parameter("enabled").value)
 
         # 看门狗：超过 0.5 秒未收到上游速度指令则视为悬停零速
@@ -98,11 +108,13 @@ class ClearanceSafetyGuardNode(Node):
         out_cmd = Twist()
         alert_state = "SAFE"
 
-        if not enabled or not self.has_depth:
+        low_altitude_ground = (self.current_z is not None) and (self.current_z < min_active_alt)
+        if not enabled or not self.has_depth or low_altitude_ground:
             out_cmd = base_cmd
         elif self.min_clearance_m < retreat_d:
             alert_state = "RETREAT"
             out_cmd.linear.x = -abs(retreat_v)
+            out_cmd.linear.z = float(base_cmd.linear.z)
             if now - self._last_warn_t >= 1.5:
                 self._last_warn_t = now
                 self.get_logger().warn(

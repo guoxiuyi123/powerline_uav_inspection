@@ -27,19 +27,34 @@
       <direction>-0.25 0.15 -0.95</direction>
     </light>
 
-    <!-- 零碳智算园区混凝土地面 -->
+    <!-- 零碳智算园区场地底座 + 中央沥青巡检大道（低饱和灰/白标线，避免干扰 RGB 缺陷掩码） -->
     <model name="park_ground">
       <static>true</static>
       <link name="link">
         <collision name="collision">
-          <geometry><plane><normal>0 0 1</normal><size>80 60</size></plane></geometry>
+          <geometry><plane><normal>0 0 1</normal><size>90 70</size></plane></geometry>
         </collision>
         <visual name="visual">
-          <geometry><plane><normal>0 0 1</normal><size>80 60</size></plane></geometry>
+          <geometry><plane><normal>0 0 1</normal><size>90 70</size></plane></geometry>
           <material>
-            <ambient>0.38 0.42 0.40 1</ambient>
-            <diffuse>0.42 0.46 0.44 1</diffuse>
+            <ambient>0.40 0.44 0.41 1</ambient>
+            <diffuse>0.44 0.48 0.45 1</diffuse>
           </material>
+        </visual>
+        <visual name="corridor_asphalt">
+          <pose>5.2 0.0 0.005 0 0 0</pose>
+          <geometry><box><size>24.0 3.2 0.01</size></box></geometry>
+          <material><ambient>0.22 0.24 0.27 1</ambient><diffuse>0.24 0.26 0.29 1</diffuse></material>
+        </visual>
+        <visual name="lane_edge_n">
+          <pose>5.2 -1.52 0.012 0 0 0</pose>
+          <geometry><box><size>23.6 0.08 0.004</size></box></geometry>
+          <material><ambient>0.75 0.77 0.79 1</ambient><diffuse>0.78 0.80 0.82 1</diffuse></material>
+        </visual>
+        <visual name="lane_edge_s">
+          <pose>5.2 1.52 0.012 0 0 0</pose>
+          <geometry><box><size>23.6 0.08 0.004</size></box></geometry>
+          <material><ambient>0.75 0.77 0.79 1</ambient><diffuse>0.78 0.80 0.82 1</diffuse></material>
         </visual>
       </link>
     </model>
@@ -50,13 +65,23 @@
       <pose>-4.2 0.0 0.02 0 0 0</pose>
       <link name="pad_link">
         <visual name="pad_base">
-          <geometry><box><size>1.6 1.6 0.04</size></box></geometry>
+          <geometry><box><size>1.7 1.7 0.04</size></box></geometry>
           <material><ambient>0.12 0.25 0.52 1</ambient><diffuse>0.14 0.30 0.62 1</diffuse></material>
         </visual>
         <visual name="pad_ring">
           <pose>0 0 0.022 0 0 0</pose>
-          <geometry><box><size>1.3 0.10 0.01</size></box></geometry>
-          <material><ambient>0.92 0.78 0.12 1</ambient><diffuse>0.95 0.80 0.14 1</diffuse></material>
+          <geometry><box><size>1.35 0.10 0.01</size></box></geometry>
+          <material><ambient>0.82 0.84 0.88 1</ambient><diffuse>0.86 0.88 0.92 1</diffuse></material>
+        </visual>
+        <visual name="pad_h_1">
+          <pose>0 0.28 0.024 0 0 0</pose>
+          <geometry><box><size>0.58 0.08 0.01</size></box></geometry>
+          <material><ambient>0.94 0.95 0.96 1</ambient><diffuse>0.95 0.96 0.97 1</diffuse></material>
+        </visual>
+        <visual name="pad_h_2">
+          <pose>0 -0.28 0.024 0 0 0</pose>
+          <geometry><box><size>0.58 0.08 0.01</size></box></geometry>
+          <material><ambient>0.94 0.95 0.96 1</ambient><diffuse>0.95 0.96 0.97 1</diffuse></material>
         </visual>
       </link>
     </model>
@@ -82,32 +107,115 @@
               <height>360</height>
               <format>R8G8B8</format>
             </image>
-            <clip><near>0.3</near><far>45.0</far></clip>
+            <clip><near>0.3</near><far>48.0</far></clip>
           </camera>
         </sensor>
       </link>
     </model>
 
-    <!-- ==================== 源区：新能源光伏阵列 (西侧北翼 x = -2.2, y = -5.6) ==================== -->
+    <!-- ==================== 源区 A：旋转叶片风力发电机 (-4.6, -5.8) ==================== -->
+    <model name="wind_turbine_source">
+      <pose>-4.6 -5.8 0.0 0 0 0</pose>
+      <link name="tower_nacelle">
+        <inertial><mass>500.0</mass><inertia><ixx>100</ixx><iyy>100</iyy><izz>100</izz></inertia></inertial>
+        <visual name="base_plinth">
+          <pose>0 0 0.15 0 0 0</pose>
+          <geometry><cylinder><radius>0.75</radius><length>0.30</length></cylinder></geometry>
+          <material><ambient>0.48 0.50 0.54 1</ambient><diffuse>0.50 0.52 0.56 1</diffuse></material>
+        </visual>
+        <visual name="tower_col">
+          <pose>0 0 4.2 0 0 0</pose>
+          <geometry><cylinder><radius>0.22</radius><length>8.0</length></cylinder></geometry>
+          <material><ambient>0.82 0.84 0.88 1</ambient><diffuse>0.86 0.88 0.92 1</diffuse></material>
+        </visual>
+        <visual name="nacelle_box">
+          <pose>0 0.15 8.2 0 0 0</pose>
+          <geometry><box><size>0.75 1.40 0.68</size></box></geometry>
+          <material><ambient>0.82 0.84 0.88 1</ambient><diffuse>0.86 0.88 0.92 1</diffuse></material>
+        </visual>
+      </link>
+      <joint name="fixed_to_world" type="fixed">
+        <parent>world</parent>
+        <child>tower_nacelle</child>
+      </joint>
+
+      <link name="turbine_rotor">
+        <pose>0 0.92 8.2 0 0 0</pose>
+        <gravity>false</gravity>
+        <inertial><mass>5.0</mass><inertia><ixx>1.0</ixx><iyy>1.0</iyy><izz>1.0</izz></inertia></inertial>
+        <visual name="hub">
+          <pose>0 0 0 1.5708 0 0</pose>
+          <geometry><cylinder><radius>0.20</radius><length>0.36</length></cylinder></geometry>
+          <material><ambient>0.82 0.84 0.88 1</ambient><diffuse>0.86 0.88 0.92 1</diffuse></material>
+        </visual>
+        <!-- 三片均布 120° 叶片 -->
+        <visual name="blade_1">
+          <pose>0 0.08 1.35 0 0 0</pose>
+          <geometry><box><size>0.22 0.06 2.6</size></box></geometry>
+          <material><ambient>0.86 0.88 0.92 1</ambient><diffuse>0.90 0.92 0.95 1</diffuse></material>
+        </visual>
+        <visual name="blade_2">
+          <pose>1.17 0.08 -0.68 0 2.0944 0</pose>
+          <geometry><box><size>0.22 0.06 2.6</size></box></geometry>
+          <material><ambient>0.86 0.88 0.92 1</ambient><diffuse>0.90 0.92 0.95 1</diffuse></material>
+        </visual>
+        <visual name="blade_3">
+          <pose>-1.17 0.08 -0.68 0 -2.0944 0</pose>
+          <geometry><box><size>0.22 0.06 2.6</size></box></geometry>
+          <material><ambient>0.86 0.88 0.92 1</ambient><diffuse>0.90 0.92 0.95 1</diffuse></material>
+        </visual>
+      </link>
+      <joint name="rotor_joint" type="revolute">
+        <parent>tower_nacelle</parent>
+        <child>turbine_rotor</child>
+        <axis><xyz>0 1 0</xyz></axis>
+      </joint>
+      <plugin filename="gz-sim-joint-controller-system" name="gz::sim::systems::JointController">
+        <joint_name>rotor_joint</joint_name>
+        <initial_velocity>1.2</initial_velocity>
+      </plugin>
+    </model>
+
+    <!-- ==================== 源区 B：双排光伏方阵与地面汇流箱 (-2.2, -5.8) ==================== -->
     <model name="pv_array_source">
       <static>true</static>
-      <pose>-2.2 -5.6 0.0 0 0 0</pose>
+      <pose>-2.2 -5.8 0.0 0 0 0</pose>
       <link name="pv_link">
-        <visual name="stand1"><pose>-1.2 0 0.65 0 0 0</pose><geometry><cylinder><radius>0.06</radius><length>1.3</length></cylinder></geometry><material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
-        <visual name="stand2"><pose>1.2 0 0.65 0 0 0</pose><geometry><cylinder><radius>0.06</radius><length>1.3</length></cylinder></geometry><material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material></visual>
-        <visual name="pv_panel_1"><pose>-1.2 0 1.25 -0.45 0 0</pose><geometry><box><size>2.0 1.4 0.06</size></box></geometry><material><ambient>0.08 0.16 0.44 1</ambient><diffuse>0.10 0.20 0.54 1</diffuse></material></visual>
-        <visual name="pv_panel_2"><pose>1.2 0 1.25 -0.45 0 0</pose><geometry><box><size>2.0 1.4 0.06</size></box></geometry><material><ambient>0.08 0.16 0.44 1</ambient><diffuse>0.10 0.20 0.54 1</diffuse></material></visual>
+        <!-- 前排 2 组光伏板 + 银色边框 + 支架 -->
+        <visual name="st_f1"><pose>-1.1 0.8 0.55 0 0 0</pose><geometry><cylinder><radius>0.05</radius><length>1.1</length></cylinder></geometry><material><ambient>0.62 0.65 0.68 1</ambient><diffuse>0.62 0.65 0.68 1</diffuse></material></visual>
+        <visual name="st_f2"><pose>1.1 0.8 0.55 0 0 0</pose><geometry><cylinder><radius>0.05</radius><length>1.1</length></cylinder></geometry><material><ambient>0.62 0.65 0.68 1</ambient><diffuse>0.62 0.65 0.68 1</diffuse></material></visual>
+        <visual name="pv_f1_frame"><pose>-1.1 0.8 1.12 -0.45 0 0</pose><geometry><box><size>2.05 1.35 0.04</size></box></geometry><material><ambient>0.72 0.75 0.78 1</ambient><diffuse>0.74 0.77 0.80 1</diffuse></material></visual>
+        <visual name="pv_f1"><pose>-1.1 0.8 1.15 -0.45 0 0</pose><geometry><box><size>1.92 1.24 0.04</size></box></geometry><material><ambient>0.08 0.16 0.44 1</ambient><diffuse>0.10 0.20 0.54 1</diffuse></material></visual>
+        <visual name="pv_f2_frame"><pose>1.1 0.8 1.12 -0.45 0 0</pose><geometry><box><size>2.05 1.35 0.04</size></box></geometry><material><ambient>0.72 0.75 0.78 1</ambient><diffuse>0.74 0.77 0.80 1</diffuse></material></visual>
+        <visual name="pv_f2"><pose>1.1 0.8 1.15 -0.45 0 0</pose><geometry><box><size>1.92 1.24 0.04</size></box></geometry><material><ambient>0.08 0.16 0.44 1</ambient><diffuse>0.10 0.20 0.54 1</diffuse></material></visual>
+
+        <!-- 后排 2 组光伏板 -->
+        <visual name="st_b1"><pose>-1.1 -1.0 0.65 0 0 0</pose><geometry><cylinder><radius>0.05</radius><length>1.3</length></cylinder></geometry><material><ambient>0.62 0.65 0.68 1</ambient><diffuse>0.62 0.65 0.68 1</diffuse></material></visual>
+        <visual name="st_b2"><pose>1.1 -1.0 0.65 0 0 0</pose><geometry><cylinder><radius>0.05</radius><length>1.3</length></cylinder></geometry><material><ambient>0.62 0.65 0.68 1</ambient><diffuse>0.62 0.65 0.68 1</diffuse></material></visual>
+        <visual name="pv_b1"><pose>-1.1 -1.0 1.32 -0.45 0 0</pose><geometry><box><size>1.92 1.24 0.05</size></box></geometry><material><ambient>0.08 0.16 0.44 1</ambient><diffuse>0.10 0.20 0.54 1</diffuse></material></visual>
+        <visual name="pv_b2"><pose>1.1 -1.0 1.32 -0.45 0 0</pose><geometry><box><size>1.92 1.24 0.05</size></box></geometry><material><ambient>0.08 0.16 0.44 1</ambient><diffuse>0.10 0.20 0.54 1</diffuse></material></visual>
+
+        <!-- 地面光伏箱式逆变器 -->
+        <visual name="pv_inv"><pose>2.55 0.0 0.65 0 0 0</pose><geometry><box><size>0.65 0.90 1.30</size></box></geometry><material><ambient>0.65 0.68 0.72 1</ambient><diffuse>0.68 0.71 0.75 1</diffuse></material></visual>
       </link>
     </model>
 
-    <!-- ==================== 储区：电化学储能舱 + PCS 变流柜 (x = 1.0, y = -3.8，工作面 y = -2.95) ==================== -->
+    <!-- ==================== 储区：液冷储能电池舱 + PCS 变流柜 (x = 1.0, y = -3.8，工作面 y = -2.95) ==================== -->
     <model name="bess_storage_unit">
       <static>true</static>
       <pose>1.0 -3.8 0.0 0 0 0</pose>
       <link name="structure">
-        <collision name="container_c"><pose>0 0 1.75 0 0 0</pose><geometry><box><size>3.4 1.55 3.5</size></box></geometry></collision>
-        <visual name="container_v"><pose>0 0 1.75 0 0 0</pose><geometry><box><size>3.4 1.55 3.5</size></box></geometry><material><ambient>0.72 0.75 0.78 1</ambient><diffuse>0.76 0.79 0.82 1</diffuse></material></visual>
-        <!-- 3 组外观正常 PCS 功率面板（绿灯常亮），中位 (1.0, -2.95, 2.50) 为故障 1 bess_pcs_overheat (93.8 C) -->
+        <collision name="container_c"><pose>0 0 1.75 0 0 0</pose><geometry><box><size>3.6 1.55 3.5</size></box></geometry></collision>
+        <visual name="container_v"><pose>0 0 1.75 0 0 0</pose><geometry><box><size>3.6 1.55 3.5</size></box></geometry><material><ambient>0.74 0.77 0.80 1</ambient><diffuse>0.78 0.81 0.84 1</diffuse></material></visual>
+        <!-- 集装箱顶部防爆/空调模块与底部基座 -->
+        <visual name="roof_ac_1"><pose>-0.9 0 3.65 0 0 0</pose><geometry><box><size>0.9 0.9 0.30</size></box></geometry><material><ambient>0.46 0.50 0.54 1</ambient><diffuse>0.48 0.52 0.56 1</diffuse></material></visual>
+        <visual name="roof_ac_2"><pose>0.9 0 3.65 0 0 0</pose><geometry><box><size>0.9 0.9 0.30</size></box></geometry><material><ambient>0.46 0.50 0.54 1</ambient><diffuse>0.48 0.52 0.56 1</diffuse></material></visual>
+        <visual name="base_skirt"><pose>0 0.79 0.15 0 0 0</pose><geometry><box><size>3.62 0.04 0.30</size></box></geometry><material><ambient>0.22 0.24 0.27 1</ambient><diffuse>0.22 0.24 0.27 1</diffuse></material></visual>
+        <!-- 散热百叶装饰条 -->
+        <visual name="louver_l"><pose>-1.48 0.79 1.50 0 0 0</pose><geometry><box><size>0.24 0.04 1.60</size></box></geometry><material><ambient>0.42 0.45 0.48 1</ambient><diffuse>0.42 0.45 0.48 1</diffuse></material></visual>
+        <visual name="louver_r"><pose>1.48 0.79 1.50 0 0 0</pose><geometry><box><size>0.24 0.04 1.60</size></box></geometry><material><ambient>0.42 0.45 0.48 1</ambient><diffuse>0.42 0.45 0.48 1</diffuse></material></visual>
+
+        <!-- 3 组外观一致 PCS 功率模块（绿灯常亮），中位 (1.0, -2.95, 2.50) 为故障 1 bess_pcs_overheat -->
         <visual name="pcs_l"><pose>-0.95 0.80 2.50 0 0 0</pose><geometry><box><size>0.72 0.12 0.90</size></box></geometry><material><ambient>0.26 0.30 0.34 1</ambient><diffuse>0.28 0.32 0.36 1</diffuse></material></visual>
         <visual name="pcs_m"><pose>0.00 0.80 2.50 0 0 0</pose><geometry><box><size>0.72 0.12 0.90</size></box></geometry><material><ambient>0.26 0.30 0.34 1</ambient><diffuse>0.28 0.32 0.36 1</diffuse></material></visual>
         <visual name="pcs_r"><pose>0.95 0.80 2.50 0 0 0</pose><geometry><box><size>0.72 0.12 0.90</size></box></geometry><material><ambient>0.26 0.30 0.34 1</ambient><diffuse>0.28 0.32 0.36 1</diffuse></material></visual>
@@ -117,15 +225,25 @@
       </link>
     </model>
 
-    <!-- ==================== 网枢纽：并网节点开关站 PCC (x = 7.5, y = -3.8，工作面 y = -2.95) ==================== -->
+    <!-- ==================== 网枢纽：PCC 升压主变与并网开关站 (x = 7.5, y = -3.8，工作面 y = -2.95) ==================== -->
     <model name="pcc_substation">
       <static>true</static>
       <pose>7.5 -3.8 0.0 0 0 0</pose>
       <link name="structure">
         <collision name="cab_c"><pose>0 0 2.1 0 0 0</pose><geometry><box><size>2.6 1.5 4.2</size></box></geometry></collision>
         <visual name="cab_v"><pose>0 0 2.1 0 0 0</pose><geometry><box><size>2.6 1.5 4.2</size></box></geometry><material><ambient>0.26 0.30 0.34 1</ambient><diffuse>0.28 0.32 0.36 1</diffuse></material></visual>
+        <!-- 主变垂直散热翅片阵列 -->
+        <visual name="fin_1"><pose>-1.05 0.78 1.65 0 0 0</pose><geometry><box><size>0.06 0.24 1.80</size></box></geometry><material><ambient>0.36 0.40 0.45 1</ambient><diffuse>0.36 0.40 0.45 1</diffuse></material></visual>
+        <visual name="fin_2"><pose>-0.75 0.78 1.65 0 0 0</pose><geometry><box><size>0.06 0.24 1.80</size></box></geometry><material><ambient>0.36 0.40 0.45 1</ambient><diffuse>0.36 0.40 0.45 1</diffuse></material></visual>
+        <visual name="fin_3"><pose>0.75 0.78 1.65 0 0 0</pose><geometry><box><size>0.06 0.24 1.80</size></box></geometry><material><ambient>0.36 0.40 0.45 1</ambient><diffuse>0.36 0.40 0.45 1</diffuse></material></visual>
+        <visual name="fin_4"><pose>1.05 0.78 1.65 0 0 0</pose><geometry><box><size>0.06 0.24 1.80</size></box></geometry><material><ambient>0.36 0.40 0.45 1</ambient><diffuse>0.36 0.40 0.45 1</diffuse></material></visual>
+        <!-- 顶部 3 根棕色高压瓷套管（低饱和棕，不干扰 RGB 掩码） -->
+        <visual name="bush_1"><pose>-0.75 0.2 4.65 0 0 0</pose><geometry><cylinder><radius>0.09</radius><length>0.90</length></cylinder></geometry><material><ambient>0.35 0.26 0.22 1</ambient><diffuse>0.38 0.28 0.24 1</diffuse></material></visual>
+        <visual name="bush_2"><pose>0.00 0.2 4.65 0 0 0</pose><geometry><cylinder><radius>0.09</radius><length>0.90</length></cylinder></geometry><material><ambient>0.35 0.26 0.22 1</ambient><diffuse>0.38 0.28 0.24 1</diffuse></material></visual>
+        <visual name="bush_3"><pose>0.75 0.2 4.65 0 0 0</pose><geometry><cylinder><radius>0.09</radius><length>0.90</length></cylinder></geometry><material><ambient>0.35 0.26 0.22 1</ambient><diffuse>0.38 0.28 0.24 1</diffuse></material></visual>
+
         <visual name="bus_hi"><pose>0 0.78 3.20 0 0 0</pose><geometry><box><size>2.7 0.16 0.28</size></box></geometry><material><ambient>0.46 0.42 0.38 1</ambient><diffuse>0.48 0.44 0.40 1</diffuse></material></visual>
-        <!-- 故障 2 pcc_terminal_burn (7.5, -2.95, 3.20)：橙黄焦灼斑块 + 89.2 C 热点双光交叉确认 -->
+        <!-- 故障 2 pcc_terminal_burn (7.5, -2.95, 3.20)：橙黄焦灼斑块 + 动态热点双光交叉确认 -->
         <visual name="pcc_burn_v">
           <pose>0 0.87 3.20 0 0 0</pose>
           <geometry><box><size>0.42 0.04 0.34</size></box></geometry>
@@ -138,19 +256,22 @@
       </link>
     </model>
 
-    <!-- ==================== 网传输：高空架空配网线路与耐张线夹接头 (x = 13.5, z = 6.20 m) ==================== -->
+    <!-- ==================== 网传输：高空架空配网线路与耐张接头 (x = 13.5, z = 6.20 m) ==================== -->
     <model name="distribution_feeder">
       <static>true</static>
       <pose>13.5 -3.8 0.0 0 0 0</pose>
       <link name="structure">
-        <!-- 北侧配网电杆与横担（高 7.2 m） -->
         <collision name="pole_c"><pose>0 0 3.6 0 0 0</pose><geometry><cylinder><radius>0.14</radius><length>7.2</length></cylinder></geometry></collision>
         <visual name="pole_v"><pose>0 0 3.6 0 0 0</pose><geometry><cylinder><radius>0.14</radius><length>7.2</length></cylinder></geometry><material><ambient>0.45 0.48 0.52 1</ambient><diffuse>0.45 0.48 0.52 1</diffuse></material></visual>
         <visual name="crossarm_v"><pose>0 0.45 6.20 0 0 0</pose><geometry><box><size>2.6 0.85 0.22</size></box></geometry><material><ambient>0.36 0.39 0.43 1</ambient><diffuse>0.36 0.39 0.43 1</diffuse></material></visual>
-        <!-- 故障 3 feeder_joint_overheat (13.5, -2.95, 6.20)：外观灰暗耐张线夹箱体（无色差），红外峰值 87.5 C -->
+        <!-- 绝缘子串挂接装饰 -->
+        <visual name="ins_l"><pose>-0.85 0.70 5.85 0 0 0</pose><geometry><cylinder><radius>0.09</radius><length>0.55</length></cylinder></geometry><material><ambient>0.40 0.32 0.28 1</ambient><diffuse>0.40 0.32 0.28 1</diffuse></material></visual>
+        <visual name="ins_r"><pose>0.85 0.70 5.85 0 0 0</pose><geometry><cylinder><radius>0.09</radius><length>0.55</length></cylinder></geometry><material><ambient>0.40 0.32 0.28 1</ambient><diffuse>0.40 0.32 0.28 1</diffuse></material></visual>
+
+        <!-- 故障 3 feeder_joint_overheat (13.5, -2.95, 6.20)：灰暗耐张线夹箱体（无色差） -->
         <visual name="joint_box_v"><pose>0 0.85 6.20 0 0 0</pose><geometry><box><size>0.58 0.16 0.45</size></box></geometry><material><ambient>0.30 0.33 0.37 1</ambient><diffuse>0.32 0.35 0.39 1</diffuse></material></visual>
 
-        <!-- 东侧跨走廊架空三相导线（布置在 x = +2.5 处即世界 x = 16.0，高度 6.20 m，不挡无人机 NBV 视野） -->
+        <!-- 东侧跨走廊三相架空导线（世界 x = 16.0, z = 6.20 m） -->
         <visual name="wire_pole_n"><pose>2.5 0 3.6 0 0 0</pose><geometry><cylinder><radius>0.10</radius><length>7.2</length></cylinder></geometry><material><ambient>0.45 0.48 0.52 1</ambient><diffuse>0.45 0.48 0.52 1</diffuse></material></visual>
         <visual name="wire_pole_s"><pose>2.5 7.6 3.6 0 0 0</pose><geometry><cylinder><radius>0.10</radius><length>7.2</length></cylinder></geometry><material><ambient>0.45 0.48 0.52 1</ambient><diffuse>0.45 0.48 0.52 1</diffuse></material></visual>
         <visual name="phase_a"><pose>2.5 3.8 6.20 1.5708 0 0</pose><geometry><cylinder><radius>0.035</radius><length>7.8</length></cylinder></geometry><material><ambient>0.15 0.16 0.18 1</ambient><diffuse>0.15 0.16 0.18 1</diffuse></material></visual>
@@ -159,29 +280,44 @@
       </link>
     </model>
 
-    <!-- ==================== 荷区：AI 数据中心机房与配电铜排廊道 (南排 y = +3.8，工作面 y = +2.95) ==================== -->
+    <!-- ==================== 荷区：双层 AI 数据中心大楼 + 冷却塔 + 遮挡铜排廊道 (y = +3.8) ==================== -->
     <model name="aidc_datacenter">
       <static>true</static>
       <pose>6.25 3.8 0.0 0 0 0</pose>
       <link name="structure">
-        <!-- 主算力机房外壳 (x 覆盖 1.25 ~ 11.25) -->
-        <collision name="hall_c"><pose>0 0 2.3 0 0 0</pose><geometry><box><size>10.0 1.55 4.6</size></box></geometry></collision>
-        <visual name="hall_v"><pose>0 0 2.3 0 0 0</pose><geometry><box><size>10.0 1.55 4.6</size></box></geometry><material><ambient>0.22 0.25 0.30 1</ambient><diffuse>0.24 0.27 0.32 1</diffuse></material></visual>
+        <collision name="hall_c"><pose>0 0 2.3 0 0 0</pose><geometry><box><size>10.2 1.55 4.6</size></box></geometry></collision>
+        <visual name="hall_v"><pose>0 0 2.3 0 0 0</pose><geometry><box><size>10.2 1.55 4.6</size></box></geometry><material><ambient>0.22 0.25 0.30 1</ambient><diffuse>0.24 0.27 0.32 1</diffuse></material></visual>
+        <!-- 二层玻璃幕墙带与屋顶 4 台外置冷却塔 -->
+        <visual name="glass_band"><pose>0 -0.78 3.95 0 0 0</pose><geometry><box><size>9.6 0.04 0.55</size></box></geometry><material><ambient>0.18 0.34 0.52 1</ambient><diffuse>0.20 0.40 0.62 1</diffuse></material></visual>
+        <visual name="cool_1"><pose>-3.3 0 4.95 0 0 0</pose><geometry><cylinder><radius>0.55</radius><length>0.70</length></cylinder></geometry><material><ambient>0.56 0.60 0.64 1</ambient><diffuse>0.58 0.62 0.66 1</diffuse></material></visual>
+        <visual name="cool_2"><pose>-1.1 0 4.95 0 0 0</pose><geometry><cylinder><radius>0.55</radius><length>0.70</length></cylinder></geometry><material><ambient>0.56 0.60 0.64 1</ambient><diffuse>0.58 0.62 0.66 1</diffuse></material></visual>
+        <visual name="cool_3"><pose>1.1 0 4.95 0 0 0</pose><geometry><cylinder><radius>0.55</radius><length>0.70</length></cylinder></geometry><material><ambient>0.56 0.60 0.64 1</ambient><diffuse>0.58 0.62 0.66 1</diffuse></material></visual>
+        <visual name="cool_4"><pose>3.3 0 4.95 0 0 0</pose><geometry><cylinder><radius>0.55</radius><length>0.70</length></cylinder></geometry><material><ambient>0.56 0.60 0.64 1</ambient><diffuse>0.58 0.62 0.66 1</diffuse></material></visual>
 
-        <!-- 东段配电铜排廊道 (对应世界 x = 9.5, y = +2.95, z = 3.00)：故障 4 aidc_busbar_overheat (91.6 C) -->
+        <!-- 东段配电铜排廊道 (对应世界 x = 9.5, y = +2.95, z = 3.00)：故障 4 aidc_busbar_overheat -->
         <visual name="aidc_bus_bar">
           <pose>3.25 -0.82 3.00 0 0 0</pose>
           <geometry><box><size>2.8 0.12 0.32</size></box></geometry>
           <material><ambient>0.46 0.42 0.38 1</ambient><diffuse>0.48 0.44 0.40 1</diffuse></material>
         </visual>
-        <!-- 局部遮挡细钢立柱（置于铜排左前方，世界坐标 (9.08, 2.15, 2.5)，体现遮挡后 NBV 换右侧视角补拍） -->
+        <visual name="aidc_bus_bar_low">
+          <pose>3.25 -0.82 2.25 0 0 0</pose>
+          <geometry><box><size>2.8 0.12 0.24</size></box></geometry>
+          <material><ambient>0.46 0.42 0.38 1</ambient><diffuse>0.48 0.44 0.40 1</diffuse></material>
+        </visual>
+        <!-- 前方局部遮挡钢柱 (世界坐标 x=9.08, y=+2.15) 与桥架框 -->
         <visual name="occluder_pillar">
           <pose>2.83 -1.65 2.50 0 0 0</pose>
           <geometry><cylinder><radius>0.09</radius><length>5.0</length></cylinder></geometry>
           <material><ambient>0.55 0.58 0.62 1</ambient><diffuse>0.55 0.58 0.62 1</diffuse></material>
         </visual>
+        <visual name="occluder_beam">
+          <pose>2.83 -1.20 4.25 0 0 0</pose>
+          <geometry><box><size>0.16 0.90 0.16</size></box></geometry>
+          <material><ambient>0.52 0.55 0.59 1</ambient><diffuse>0.52 0.55 0.59 1</diffuse></material>
+        </visual>
 
-        <!-- 西段算力配电柜 (对应世界 x = 3.0, y = +2.95, z = 2.40)：故障 5 aidc_fault_led (仅 RGB 告警红灯，红外 42.0 C) -->
+        <!-- 西段算力配电柜 (对应世界 x = 3.0, y = +2.95, z = 2.40)：故障 5 aidc_fault_led (仅 RGB 红灯) -->
         <visual name="aidc_rack_v">
           <pose>-3.25 -0.80 2.40 0 0 0</pose>
           <geometry><box><size>1.4 0.14 1.4</size></box></geometry>

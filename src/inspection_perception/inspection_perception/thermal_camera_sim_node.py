@@ -24,6 +24,7 @@ import rclpy
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import CameraInfo, Image
+from std_msgs.msg import String
 import tf2_geometry_msgs  # noqa: F401
 from tf2_ros import Buffer, TransformException, TransformListener
 
@@ -118,6 +119,7 @@ class ThermalCameraSimNode(Node):
         self.bridge = CvBridge()
         self.latest_info: Optional[CameraInfo] = None
         self.rng = np.random.default_rng(42)
+        self.dynamic_temps: Dict[str, float] = {}
 
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
@@ -127,6 +129,9 @@ class ThermalCameraSimNode(Node):
         )
         self.create_subscription(
             Image, str(self.get_parameter("depth_topic").value), self._on_depth, sensor_qos
+        )
+        self.create_subscription(
+            String, "/microgrid/thermal_state", self._on_thermal_state, 10
         )
 
         self.thermal_raw_pub = self.create_publisher(Image, "/camera/thermal/image_raw", sensor_qos)
@@ -149,6 +154,17 @@ class ThermalCameraSimNode(Node):
 
     def _on_info(self, msg: CameraInfo) -> None:
         self.latest_info = msg
+
+    def _on_thermal_state(self, msg: String) -> None:
+        """接收电-热耦合引擎实时求解的各节点温度，覆盖静态基准峰值。"""
+        try:
+            data = json.loads(msg.data)
+            temps = data.get("temps", {})
+            if isinstance(temps, dict):
+                for k, v in temps.items():
+                    self.dynamic_temps[str(k)] = float(v)
+        except (json.JSONDecodeError, TypeError, ValueError):
+            pass
 
     def _on_depth(self, msg: Image) -> None:
         if self.latest_info is None:
@@ -219,7 +235,8 @@ class ThermalCameraSimNode(Node):
             ys = np.arange(y0, y1, dtype=np.float32)[:, None]
             gauss = np.exp(-(((xs - u) ** 2 + (ys - v) ** 2) / (2.0 * sigma_px * sigma_px)))
 
-            peak_c = float(src.get("peak_c", 85.0))
+            src_name = str(src.get("name", ""))
+            peak_c = float(self.dynamic_temps.get(src_name, src.get("peak_c", 85.0)))
             base_local = self.ambient_temp_c + 6.0
             heat_patch = base_local + (peak_c - base_local) * gauss
             temp_map[y0:y1, x0:x1] = np.maximum(temp_map[y0:y1, x0:x1], heat_patch)

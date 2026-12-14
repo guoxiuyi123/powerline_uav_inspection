@@ -114,6 +114,16 @@ def _launch_setup(context: LaunchContext):
         ),
         Node(
             package="inspection_perception",
+            executable="microgrid_electrothermal_sim",
+            name="microgrid_electrothermal_sim",
+            output="screen",
+            parameters=[
+                p6_cfg_path,
+                {"use_sim_time": True},
+            ],
+        ),
+        Node(
+            package="inspection_perception",
             executable="thermal_camera_sim",
             name="thermal_camera_sim",
             output="screen",

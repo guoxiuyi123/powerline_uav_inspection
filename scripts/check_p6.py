@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-powerline_uav_inspection P6（「新能源 + 储能 + AI 数据中心」源网荷储谐波致热双光巡检）自动化验收脚本。
+powerline_uav_inspection P6-V2（「风-光-储-网-荷 AIDC」电-热-视觉双向闭环）自动化验收脚本。
 
 使用前请先启动 P6 系统：
     source /opt/ros/jazzy/setup.bash
@@ -38,7 +38,7 @@ FAULT_TRUTH: List[Tuple[str, Tuple[float, float, float], str]] = [
 
 
 class P6Verifier(Node):
-    """P6 源网荷储与 AIDC 园区立体巡检、NBV 与四宫格 MP4 验收节点。"""
+    """P6-V2 全要素园区立体巡检、动态优先级、电-热降温闭环与四宫格 MP4 验收节点。"""
 
     def __init__(self) -> None:
         super().__init__("p6_verifier")
@@ -47,17 +47,26 @@ class P6Verifier(Node):
         self.demo_video_path: str = ""
         self.nbv_plans: List[dict] = []
         self.protection_cmds: List[dict] = []
+        self.cooling_events: List[dict] = []
+        self.max_thd_seen: float = 0.0
+        self.final_thd_seen: float = 99.0
+        self.saw_priority_reorder: bool = False
+        self.telemetry_ready: bool = False
 
         self.create_subscription(String, "/mission/status", self._on_status, 10)
         self.create_subscription(String, "/mission/last_report_json", self._on_report, 10)
         self.create_subscription(String, "/demo/last_video_path", self._on_video, 10)
         self.create_subscription(String, "/mission/nbv_plan", self._on_nbv, 10)
         self.create_subscription(String, "/valve_hall/protection_cmd", self._on_prot, 10)
+        self.create_subscription(String, "/microgrid/telemetry", self._on_tele, 10)
+        self.create_subscription(String, "/mission/cooling_verified", self._on_cool, 10)
 
         self.start_cli = self.create_client(Trigger, "/mission/start_patrol")
         self.reset_cli = self.create_client(Trigger, "/mapping/reset_map")
 
     def _on_status(self, msg: String) -> None:
+        if msg.data.startswith("PRIORITY_REORDERED"):
+            self.saw_priority_reorder = True
         if msg.data != self.mission_status:
             self.mission_status = msg.data
             print(f"  [状态更新] {self.mission_status}")
@@ -72,7 +81,8 @@ class P6Verifier(Node):
         try:
             d = json.loads(msg.data)
             self.nbv_plans.append(d)
-            print(f"  [NBV 重规划] {d.get('fault_type')} -> {len(d.get('nbv_waypoints', []))} 个近距复检点")
+            occ = " [遮挡避让]" if d.get("occlusion_avoided") else ""
+            print(f"  [NBV 重规划{occ}] {d.get('fault_type')} -> {len(d.get('nbv_waypoints', []))} 个近距复检点")
         except json.JSONDecodeError:
             pass
 
@@ -84,6 +94,27 @@ class P6Verifier(Node):
         except json.JSONDecodeError:
             pass
 
+    def _on_tele(self, msg: String) -> None:
+        try:
+            d = json.loads(msg.data)
+            thd = float(d.get("thd_pct", 0.0))
+            self.max_thd_seen = max(self.max_thd_seen, thd)
+            self.final_thd_seen = thd
+            self.telemetry_ready = True
+        except (json.JSONDecodeError, TypeError, ValueError):
+            pass
+
+    def _on_cool(self, msg: String) -> None:
+        try:
+            d = json.loads(msg.data)
+            self.cooling_events.append(d)
+            print(
+                f"  [闭环降温复核] {d.get('fault_type')}: "
+                f"{d.get('t_before')}°C -> {d.get('t_after')}°C (ΔT={d.get('delta_t')}°C)"
+            )
+        except json.JSONDecodeError:
+            pass
+
 
 def main() -> int:
     rclpy.init()
@@ -91,7 +122,7 @@ def main() -> int:
     results = []
 
     try:
-        print("=== powerline_uav_inspection P6 源网荷储与 AIDC 园区双光巡检验收开始 ===")
+        print("=== powerline_uav_inspection P6-V2 电-热-视觉双向闭环验收开始 ===")
         if not node.start_cli.wait_for_service(timeout_sec=12.0):
             print("[FAIL] /mission/start_patrol 服务不可用")
             return 1
@@ -100,7 +131,16 @@ def main() -> int:
             fr = node.reset_cli.call_async(Trigger.Request())
             rclpy.spin_until_future_complete(node, fr, timeout_sec=3.0)
 
-        print("[1/6] 正在触发 /mission/start_patrol 启动 9 段立体+高空跨线巡检 + NBV + RTL...")
+        print("正在等待 /microgrid/telemetry 与仿真时钟完全就绪...")
+        tele_deadline = time.monotonic() + 25.0
+        while time.monotonic() < tele_deadline and not node.telemetry_ready:
+            rclpy.spin_once(node, timeout_sec=0.1)
+        if not node.telemetry_ready:
+            print("[WARN] 未在 25s 内收到 /microgrid/telemetry，仍尝试继续触发巡检。")
+        else:
+            time.sleep(1.5)
+
+        print("[1/7] 正在触发 /mission/start_patrol 启动动态优先排序 + NBV + 降温复核 + RTL...")
         fs = node.start_cli.call_async(Trigger.Request())
         rclpy.spin_until_future_complete(node, fs, timeout_sec=5.0)
         resp = fs.result()
@@ -108,7 +148,7 @@ def main() -> int:
             print(f"[FAIL] 无法启动自主巡检：{getattr(resp, 'message', '')}")
             return 1
 
-        deadline = time.monotonic() + 215.0
+        deadline = time.monotonic() + 300.0
         while time.monotonic() < deadline:
             rclpy.spin_once(node, timeout_sec=0.1)
             if node.mission_status == "COMPLETED" and node.report_json_path and node.demo_video_path:
@@ -128,7 +168,7 @@ def main() -> int:
         if node.mission_status == "COMPLETED" and json_path and os.path.isfile(json_path) and os.path.isfile(md_path):
             results.append((
                 "PASS",
-                "源网荷储 9 段立体+跨线巡检与 RTL 返航完成并导出报告",
+                "风-光-储-网-荷 9 段立体+跨线巡检与 RTL 返航完成并导出报告",
                 f"报告目录: {os.path.dirname(json_path)}",
             ))
         else:
@@ -246,15 +286,33 @@ def main() -> int:
             vid_detail,
         ))
 
-        print("\n=== P6 验收报告 ===")
+        # 7. 验证动态优先级、THD 飙升与投入 APF 压降、以及 4 处热点闭环降温 ΔT >= 8°C
+        cool_verified = [c for c in node.cooling_events if c.get("verified")]
+        min_delta = min((c.get("delta_t", 0.0) for c in node.cooling_events), default=0.0)
+        ok_closed_loop = (
+            node.max_thd_seen >= 8.0
+            and node.final_thd_seen <= 3.5
+            and len(cool_verified) >= 4
+            and min_delta >= 8.0
+            and node.saw_priority_reorder
+        )
+        results.append((
+            "PASS" if ok_closed_loop else "FAIL",
+            "电-热-视觉双向闭环降温与谐波治理验证成功",
+            f"THD峰值={node.max_thd_seen:.2f}% -> 治理后={node.final_thd_seen:.2f}%, "
+            f"降温确认={len(cool_verified)}/4 (最小ΔT={min_delta:.1f}°C), "
+            f"风险重排={node.saw_priority_reorder}",
+        ))
+
+        print("\n=== P6-V2 验收报告 ===")
         all_ok = True
         for st, title, detail in results:
             print(f"[{st}] {title}\n       {detail}")
             if st != "PASS":
                 all_ok = False
         print("")
-        if all_ok and len(results) == 6:
-            print("恭喜！powerline_uav_inspection P6 源网荷储与 AIDC 园区巡检系统 6/6 全部通过！")
+        if all_ok and len(results) == 7:
+            print("恭喜！powerline_uav_inspection P6-V2 电-热-视觉双向闭环系统 7/7 全部通过！")
             return 0
         print("仍有未通过项，请检查上方报告。")
         return 1

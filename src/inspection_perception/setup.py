@@ -29,6 +29,7 @@ setup(
             "thermal_camera_sim = inspection_perception.thermal_camera_sim_node:main",
             "rgbt_fusion_detector = inspection_perception.rgbt_fusion_detector_node:main",
             "demo_video_recorder = inspection_perception.demo_video_recorder_node:main",
+            "microgrid_electrothermal_sim = inspection_perception.microgrid_electrothermal_sim_node:main",
         ],
     },
 )

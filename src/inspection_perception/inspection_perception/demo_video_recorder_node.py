@@ -79,7 +79,14 @@ class DemoVideoRecorderNode(Node):
         self.mission_status: str = "IDLE"
         self.nbv_replan_count: int = 0
         self.protection_count: int = 0
+        self.cooling_verified_count: int = 0
         self.last_protection_code: str = "NONE (NORMAL OPERATION)"
+
+        self.latest_thd_pct: float = 2.6
+        self.latest_aidc_mw: float = 4.2
+        self.latest_t_peak: float = 42.0
+        self.thd_history: List[float] = []
+        self.temp_history: List[float] = []
 
         self.writer: Optional[cv2.VideoWriter] = None
         self.is_recording: bool = False
@@ -94,6 +101,9 @@ class DemoVideoRecorderNode(Node):
         self.create_subscription(String, "/mission/nbv_plan", self._on_nbv_plan, 10)
         self.create_subscription(String, "/valve_hall/protection_cmd", self._on_protection, 10)
         self.create_subscription(MarkerArray, "/mapping/confirmed_defects", self._on_confirmed, 10)
+        self.create_subscription(String, "/microgrid/telemetry", self._on_telemetry, 10)
+        self.create_subscription(String, "/microgrid/thermal_state", self._on_thermal_state, 10)
+        self.create_subscription(String, "/mission/cooling_verified", self._on_cooling_verified, 10)
 
         self.video_path_pub = self.create_publisher(String, "/demo/last_video_path", 10)
 
@@ -157,6 +167,39 @@ class DemoVideoRecorderNode(Node):
                 faults.append((m.text, float(m.pose.position.x), float(m.pose.position.y)))
         self.confirmed_faults = faults
 
+    def _on_telemetry(self, msg: String) -> None:
+        try:
+            d = json.loads(msg.data)
+            self.latest_thd_pct = float(d.get("thd_pct", self.latest_thd_pct))
+            self.latest_aidc_mw = float(d.get("aidc_mw", self.latest_aidc_mw))
+            if self.is_recording:
+                self.thd_history.append(self.latest_thd_pct)
+                if len(self.thd_history) > 160:
+                    self.thd_history.pop(0)
+        except (json.JSONDecodeError, TypeError, ValueError):
+            pass
+
+    def _on_thermal_state(self, msg: String) -> None:
+        try:
+            d = json.loads(msg.data)
+            temps = d.get("temps", {})
+            if isinstance(temps, dict) and temps:
+                self.latest_t_peak = float(max(float(v) for v in temps.values()))
+                if self.is_recording:
+                    self.temp_history.append(self.latest_t_peak)
+                    if len(self.temp_history) > 160:
+                        self.temp_history.pop(0)
+        except (json.JSONDecodeError, TypeError, ValueError):
+            pass
+
+    def _on_cooling_verified(self, msg: String) -> None:
+        try:
+            d = json.loads(msg.data)
+            if d.get("verified", False):
+                self.cooling_verified_count += 1
+        except json.JSONDecodeError:
+            pass
+
     def _on_status(self, msg: String) -> None:
         prev = self.mission_status
         self.mission_status = msg.data
@@ -177,6 +220,9 @@ class DemoVideoRecorderNode(Node):
         self.nbv_points.clear()
         self.nbv_replan_count = 0
         self.protection_count = 0
+        self.cooling_verified_count = 0
+        self.thd_history.clear()
+        self.temp_history.clear()
         self.last_protection_code = "NONE (MONITORING)"
         self.frames_written = 0
         self.finish_deadline = None
@@ -229,17 +275,24 @@ class DemoVideoRecorderNode(Node):
         """渲染右下象限 640x360 俯视重规划航迹图 + 电力电子保护联动仪表盘。"""
         panel = np.full((360, 640, 3), (24, 28, 34), dtype=np.uint8)
 
-        # 绘制大厅地图背景区域
-        cv2.rectangle(panel, (10, 8), (630, 218), (34, 39, 48), -1)
-        cv2.rectangle(panel, (10, 8), (630, 218), (75, 85, 100), 1)
+        map_y1 = 176 if self.scene_profile == "microgrid_aidc" else 218
+        cv2.rectangle(panel, (10, 8), (630, map_y1), (34, 39, 48), -1)
+        cv2.rectangle(panel, (10, 8), (630, map_y1), (75, 85, 100), 1)
+
+        def _m(wx: float, wy: float) -> Tuple[int, int]:
+            px, py = self._world_to_map(wx, wy)
+            if self.scene_profile == "microgrid_aidc":
+                py = int(round(12.0 + ((py - 14.0) / 196.0) * 158.0))
+            return px, max(12, min(map_y1 - 4, py))
 
         # 绘制停机坪 H
         if self.scene_profile == "microgrid_aidc":
-            hx0, hy0 = self._world_to_map(-5.0, 0.8)
-            hx1, hy1 = self._world_to_map(-3.4, -0.8)
-            hc = self._world_to_map(-4.2, 0.0)
+            hx0, hy0 = _m(-5.0, 0.8)
+            hx1, hy1 = _m(-3.4, -0.8)
+            hc = _m(-4.2, 0.0)
             equip_boxes = [
-                ("PV", -2.2, -4.8),
+                ("WIND", -4.6, -4.9),
+                ("PV", -2.2, -4.9),
                 ("BESS", 1.0, -3.8),
                 ("PCC GRID", 7.5, -3.8),
                 ("FEEDER 6.2m", 13.5, -3.8),
@@ -247,9 +300,9 @@ class DemoVideoRecorderNode(Node):
                 ("AIDC BUS", 9.5, 3.8),
             ]
         else:
-            hx0, hy0 = self._world_to_map(-4.55, 0.75)
-            hx1, hy1 = self._world_to_map(-3.05, -0.75)
-            hc = self._world_to_map(-3.8, 0.0)
+            hx0, hy0 = _m(-4.55, 0.75)
+            hx1, hy1 = _m(-3.05, -0.75)
+            hc = _m(-3.8, 0.0)
             equip_boxes = [
                 ("N1", 0.5, -3.8),
                 ("N2 BUS", 6.5, -3.8),
@@ -260,90 +313,130 @@ class DemoVideoRecorderNode(Node):
 
         cv2.rectangle(panel, (hx0, hy0), (hx1, hy1), (150, 75, 30), -1)
         cv2.rectangle(panel, (hx0, hy0), (hx1, hy1), (40, 200, 240), 1)
-        cv2.putText(panel, "H", (hc[0] - 5, hc[1] + 5), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 255, 255), 1, cv2.LINE_AA)
+        cv2.putText(panel, "H", (hc[0] - 5, hc[1] + 5), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (255, 255, 255), 1, cv2.LINE_AA)
 
         if self.scene_profile == "microgrid_aidc":
-            w0 = self._world_to_map(16.0, -3.8)
-            w1 = self._world_to_map(16.0, 3.8)
+            w0 = _m(16.0, -3.8)
+            w1 = _m(16.0, 3.8)
             cv2.line(panel, w0, w1, (100, 180, 220), 2, cv2.LINE_AA)
 
         for label, ex, ey in equip_boxes:
-            p0 = self._world_to_map(ex - 1.4, ey + 0.75)
-            p1 = self._world_to_map(ex + 1.4, ey - 0.75)
+            p0 = _m(ex - 1.35, ey + 0.72)
+            p1 = _m(ex + 1.35, ey - 0.72)
             cv2.rectangle(panel, p0, p1, (70, 76, 86), -1)
             cv2.rectangle(panel, p0, p1, (140, 150, 165), 1)
-            cp = self._world_to_map(ex - 1.0, ey)
-            cv2.putText(panel, label, (cp[0], cp[1] + 4), cv2.FONT_HERSHEY_SIMPLEX, 0.34, (215, 220, 225), 1, cv2.LINE_AA)
+            cp = _m(ex - 1.0, ey)
+            cv2.putText(panel, label, (cp[0], cp[1] + 4), cv2.FONT_HERSHEY_SIMPLEX, 0.32, (215, 220, 225), 1, cv2.LINE_AA)
 
         # 绘制实际飞行航迹（青色）
         if len(self.flight_trail) >= 2:
-            pts = np.array([self._world_to_map(x, y) for x, y in self.flight_trail], dtype=np.int32)
+            pts = np.array([_m(x, y) for x, y in self.flight_trail], dtype=np.int32)
             cv2.polylines(panel, [pts], False, (230, 210, 60), 2, cv2.LINE_AA)
 
-        # 绘制视觉驱动动态 NBV 插点（亮黄色圆点 + 连向目标虚线）
+        # 绘制视觉驱动动态 NBV 插点（亮黄色圆点 + 连向目标线）
         for nx, ny, fx, fy in self.nbv_points:
-            np_pt = self._world_to_map(nx, ny)
-            fp_pt = self._world_to_map(fx, fy)
+            np_pt = _m(nx, ny)
+            fp_pt = _m(fx, fy)
             cv2.line(panel, np_pt, fp_pt, (0, 235, 255), 1, cv2.LINE_AA)
             cv2.circle(panel, np_pt, 5, (0, 235, 255), -1)
 
         # 绘制已确认 3D 故障位置
         for idx, (text, fx, fy) in enumerate(self.confirmed_faults, start=1):
-            fp = self._world_to_map(fx, fy)
+            fp = _m(fx, fy)
             if "burn" in text:
                 col = (20, 120, 255)
             elif "led" in text:
                 col = (40, 40, 255)
             else:
                 col = (230, 60, 240)
-            cv2.circle(panel, fp, 7, col, -1)
-            cv2.circle(panel, fp, 8, (255, 255, 255), 1)
-            cv2.putText(panel, f"F{idx}", (fp[0] + 8, fp[1] + 4), cv2.FONT_HERSHEY_SIMPLEX, 0.38, (255, 255, 255), 1, cv2.LINE_AA)
+            cv2.circle(panel, fp, 6, col, -1)
+            cv2.circle(panel, fp, 7, (255, 255, 255), 1)
+            cv2.putText(panel, f"F{idx}", (fp[0] + 7, fp[1] + 4), cv2.FONT_HERSHEY_SIMPLEX, 0.36, (255, 255, 255), 1, cv2.LINE_AA)
 
         # 绘制当前无人机坐标与朝向箭头
         if self.uav_pose is not None:
             ux, uy, uz, uyaw = self.uav_pose
-            up = self._world_to_map(ux, uy)
+            up = _m(ux, uy)
             ax = int(up[0] + 15.0 * math.cos(uyaw))
             ay = int(up[1] - 15.0 * math.sin(uyaw))
-            cv2.circle(panel, up, 6, (60, 255, 110), -1)
+            cv2.circle(panel, up, 5, (60, 255, 110), -1)
             cv2.arrowedLine(panel, up, (ax, ay), (80, 255, 140), 2, tipLength=0.35)
             cv2.putText(
-                panel, f"UAV z={uz:.1f}m", (18, 26),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.44, (120, 255, 160), 1, cv2.LINE_AA
+                panel, f"UAV z={uz:.1f}m", (18, 24),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.42, (120, 255, 160), 1, cv2.LINE_AA
             )
 
         cv2.putText(
-            panel, "MAP: TRAIL(CYAN) | NBV(YELLOW) | FAULTS(F1..F4)", (190, 25),
-            cv2.FONT_HERSHEY_SIMPLEX, 0.40, (200, 210, 220), 1, cv2.LINE_AA
+            panel, "MAP: TRAIL(CYAN) | NBV(YELLOW) | FAULTS(F1..F5)", (180, 24),
+            cv2.FONT_HERSHEY_SIMPLEX, 0.38, (200, 210, 220), 1, cv2.LINE_AA
         )
 
-        # 下部深色仪表盘
+        # P6 电-热双向闭环实时双通道示波器 (THD % 与 Peak Temp °C)
         status_clean = _sanitize_ascii_status(self.mission_status)
         if self.scene_profile == "microgrid_aidc":
+            cv2.rectangle(panel, (10, 182), (630, 236), (18, 22, 28), -1)
+            cv2.rectangle(panel, (10, 182), (630, 236), (65, 78, 95), 1)
+
+            if len(self.thd_history) >= 2:
+                thd_pts = []
+                n_pts = len(self.thd_history)
+                for i, val in enumerate(self.thd_history):
+                    sx = int(round(16.0 + (i / max(1, n_pts - 1)) * 395.0))
+                    sy = int(round(230.0 - (min(10.0, max(1.0, val)) - 1.0) / 9.0 * 40.0))
+                    thd_pts.append((sx, sy))
+                cv2.polylines(panel, [np.array(thd_pts, dtype=np.int32)], False, (240, 210, 60), 2, cv2.LINE_AA)
+
+            if len(self.temp_history) >= 2:
+                t_pts = []
+                n_pts = len(self.temp_history)
+                for i, val in enumerate(self.temp_history):
+                    sx = int(round(16.0 + (i / max(1, n_pts - 1)) * 395.0))
+                    sy = int(round(230.0 - (min(100.0, max(35.0, val)) - 35.0) / 65.0 * 40.0))
+                    t_pts.append((sx, sy))
+                cv2.polylines(panel, [np.array(t_pts, dtype=np.int32)], False, (40, 130, 255), 2, cv2.LINE_AA)
+
             cv2.putText(
-                panel, "GRID THD: 8.6% [HARMONIC] | AIDC LOAD SURGE", (16, 238),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.44, (80, 200, 255), 1, cv2.LINE_AA
+                panel, f"THD: {self.latest_thd_pct:.1f}%  (CYAN)", (424, 200),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.39, (240, 220, 80), 1, cv2.LINE_AA
             )
             cv2.putText(
+                panel, f"T_max: {self.latest_t_peak:.1f}C (ORG)", (424, 218),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.39, (60, 150, 255), 1, cv2.LINE_AA
+            )
+            cv2.putText(
+                panel, f"AIDC: {self.latest_aidc_mw:.1f} MW", (424, 233),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.36, (180, 200, 220), 1, cv2.LINE_AA
+            )
+
+            cv2.putText(
                 panel, f"PHASE: {status_clean}", (16, 260),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.50, (100, 240, 255), 2, cv2.LINE_AA
+                cv2.FONT_HERSHEY_SIMPLEX, 0.48, (100, 240, 255), 2, cv2.LINE_AA
+            )
+            cv2.putText(
+                panel,
+                f"NBV: {self.nbv_replan_count}  |  FAULTS: {len(self.confirmed_faults)}  |  COOLING OK: {self.cooling_verified_count}",
+                (16, 284),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.44,
+                (225, 230, 235),
+                1,
+                cv2.LINE_AA,
             )
         else:
             cv2.putText(
                 panel, f"PHASE: {status_clean}", (16, 250),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.56, (100, 240, 255), 2, cv2.LINE_AA
             )
-        cv2.putText(
-            panel,
-            f"NBV REPLANS: {self.nbv_replan_count}   |   CONFIRMED FAULTS: {len(self.confirmed_faults)}   |   LINK CMDS: {self.protection_count}",
-            (16, 282),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.46,
-            (225, 230, 235),
-            1,
-            cv2.LINE_AA,
-        )
+            cv2.putText(
+                panel,
+                f"NBV REPLANS: {self.nbv_replan_count}   |   CONFIRMED FAULTS: {len(self.confirmed_faults)}   |   LINK CMDS: {self.protection_count}",
+                (16, 282),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.46,
+                (225, 230, 235),
+                1,
+                cv2.LINE_AA,
+            )
 
         is_alarm = not self.last_protection_code.startswith("NONE")
         bar_col = (25, 65, 185) if is_alarm else (45, 52, 62)

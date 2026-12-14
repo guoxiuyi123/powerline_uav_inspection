@@ -24,11 +24,14 @@ from typing import Any, Dict, List, Optional, Tuple
 from inspection_interfaces.action import FlyToWaypoint3D
 from inspection_interfaces.msg import DefectArray
 from inspection_interfaces.srv import GenerateReport, SetGimbalAngle
+import numpy as np
 import rclpy
 from rclpy.action import ActionClient
 from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
+from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
+from sensor_msgs.msg import Image
 from std_msgs.msg import String
 from std_srvs.srv import SetBool, Trigger
 
@@ -62,6 +65,13 @@ THERMAL_NBV_FAULT_TYPES = {
     "aidc_busbar_overheat",
 }
 
+FAULT_TO_THERMAL_KEY: Dict[str, str] = {
+    "bess_pcs_overheat": "bess_pcs_hot",
+    "pcc_terminal_burn": "pcc_burn_hot",
+    "feeder_joint_overheat": "feeder_joint_hot",
+    "aidc_busbar_overheat": "aidc_busbar_hot",
+}
+
 
 def wait_future_event(future, timeout_sec: float):
     """在已运行的 MultiThreadedExecutor 后台线程中安全同步等待 Future。"""
@@ -86,12 +96,15 @@ class CorridorMissionRunnerNode(Node):
         self.declare_parameter("auto_start", False)
         self.declare_parameter("mission_name", "corridor_patrol")
 
-        # P5 视觉驱动动态 NBV 重规划与保护联动参数（默认关闭，保证 P3 零回归）
+        # P5/P6 视觉驱动动态 NBV 重规划、电-热优先级调度与降温复核参数（默认关闭，保证 P3 零回归）
         self.declare_parameter("enable_dynamic_nbv", False)
         self.declare_parameter("nbv_standoff_m", 3.15)
         self.declare_parameter("nbv_lateral_offset_m", 1.25)
         self.declare_parameter("nbv_hover_sec", 1.8)
         self.declare_parameter("nbv_dedup_radius_m", 1.8)
+        self.declare_parameter("enable_telemetry_priority", False)
+        self.declare_parameter("cooling_verify_sec", 0.0)
+        self.declare_parameter("occlusion_nbv_offset_m", 1.50)
 
         self.cb_group = ReentrantCallbackGroup()
 
@@ -100,11 +113,14 @@ class CorridorMissionRunnerNode(Node):
         self._running: bool = False
         self._lock = threading.Lock()
 
-        # 动态观测缓冲与已处理故障去重记忆
+        # 动态观测缓冲、电-热状态与深度前景遮挡检测
         self._obs_lock = threading.Lock()
         self._observing: bool = False
         self._obs_samples: List[Tuple[str, float, float, float]] = []
         self._handled_faults: List[Tuple[str, float, float, float]] = []
+        self._risk_scores: Dict[str, float] = {}
+        self._thermal_temps: Dict[str, float] = {}
+        self._min_fg_depth_m: Optional[float] = None
 
         self.uav_cli = ActionClient(
             self, FlyToWaypoint3D, "/uav/fly_to_waypoint", callback_group=self.cb_group
@@ -123,14 +139,30 @@ class CorridorMissionRunnerNode(Node):
             Trigger, "/mission/start_patrol", self._on_start_patrol, callback_group=self.cb_group
         )
 
+        sensor_qos = QoSProfile(
+            history=HistoryPolicy.KEEP_LAST,
+            depth=5,
+            reliability=ReliabilityPolicy.BEST_EFFORT,
+            durability=DurabilityPolicy.VOLATILE,
+        )
         self.create_subscription(
             DefectArray, "/inspection/defects", self._on_defects, 10, callback_group=self.cb_group
+        )
+        self.create_subscription(
+            String, "/microgrid/telemetry", self._on_telemetry, 10, callback_group=self.cb_group
+        )
+        self.create_subscription(
+            String, "/microgrid/thermal_state", self._on_thermal_state, 10, callback_group=self.cb_group
+        )
+        self.create_subscription(
+            Image, "/camera/depth/image_raw", self._on_depth, sensor_qos, callback_group=self.cb_group
         )
 
         self.status_pub = self.create_publisher(String, "/mission/status", 10)
         self.report_pub = self.create_publisher(String, "/mission/last_report_json", 10)
         self.protection_pub = self.create_publisher(String, "/valve_hall/protection_cmd", 10)
         self.nbv_plan_pub = self.create_publisher(String, "/mission/nbv_plan", 10)
+        self.cooling_pub = self.create_publisher(String, "/mission/cooling_verified", 10)
 
         self.timer = self.create_timer(0.5, self._on_timer, callback_group=self.cb_group)
 
@@ -143,6 +175,37 @@ class CorridorMissionRunnerNode(Node):
         self.get_logger().info(
             "corridor_mission_runner 已就绪：调用 /mission/start_patrol 即可开始自主巡检。"
         )
+
+    def _on_telemetry(self, msg: String) -> None:
+        try:
+            data = json.loads(msg.data)
+            scores = data.get("zone_risk_scores", {})
+            if isinstance(scores, dict):
+                self._risk_scores = {str(k): float(v) for k, v in scores.items()}
+        except (json.JSONDecodeError, TypeError, ValueError):
+            pass
+
+    def _on_thermal_state(self, msg: String) -> None:
+        try:
+            data = json.loads(msg.data)
+            temps = data.get("temps", {})
+            if isinstance(temps, dict):
+                self._thermal_temps = {str(k): float(v) for k, v in temps.items()}
+        except (json.JSONDecodeError, TypeError, ValueError):
+            pass
+
+    def _on_depth(self, msg: Image) -> None:
+        if msg.encoding != "32FC1" or msg.width <= 0 or msg.height <= 0:
+            return
+        try:
+            arr = np.frombuffer(msg.data, dtype=np.float32).reshape(msg.height, msg.width)
+            h, w = arr.shape
+            roi = arr[h // 4 : (3 * h) // 4, w // 4 : (3 * w) // 4]
+            valid = roi[np.isfinite(roi) & (roi > 0.3) & (roi < 20.0)]
+            if valid.size >= 15:
+                self._min_fg_depth_m = float(np.percentile(valid, 3))
+        except Exception:
+            pass
 
     def _on_defects(self, msg: DefectArray) -> None:
         if not self._observing:
@@ -269,20 +332,29 @@ class CorridorMissionRunnerNode(Node):
                 continue
 
             self._handled_faults.append((ftype, fx, fy, fz))
+            tkey = FAULT_TO_THERMAL_KEY.get(ftype, "")
+            t_before = self._thermal_temps.get(tkey) if tkey else None
             self._publish_protection(ftype, fx, fy, fz)
 
             if ftype not in THERMAL_NBV_FAULT_TYPES:
                 continue
 
+            # 基于深度前景检测识别前方立柱/结构遮挡，自适应扩大侧向 NBV 避障偏移
+            occ_offset = float(self.get_parameter("occlusion_nbv_offset_m").value)
+            occlusion_avoided = bool(
+                self._min_fg_depth_m is not None and self._min_fg_depth_m < 2.95
+            )
+            eff_lat = max(lat_off, occ_offset) if occlusion_avoided else lat_off
+
             # 基于设备所在排面确定安全净空法向（北排 y<0 向 +Y，南排 y>0 向 -Y）
             ny = 1.0 if fy < 0.0 else -1.0
             tz = _clamp(fz, 1.6, 6.6)
 
-            xl = fx - lat_off
+            xl = fx - eff_lat
             yl = fy + ny * standoff
             yawl = math.atan2(fy - yl, fx - xl)
 
-            xr = fx + lat_off
+            xr = fx + eff_lat
             yr = fy + ny * standoff
             yawr = math.atan2(fy - yr, fx - xr)
 
@@ -292,6 +364,7 @@ class CorridorMissionRunnerNode(Node):
             ]
             plan_msg = {
                 "fault_type": ftype,
+                "occlusion_avoided": occlusion_avoided,
                 "fault_pos": {"x": round(fx, 3), "y": round(fy, 3), "z": round(fz, 3)},
                 "nbv_waypoints": [
                     {"name": w["name"], "x": round(w["x"], 2), "y": round(w["y"], 2), "z": round(w["z"], 2)}
@@ -300,7 +373,7 @@ class CorridorMissionRunnerNode(Node):
             }
             self.nbv_plan_pub.publish(String(data=json.dumps(plan_msg, ensure_ascii=False)))
             self.get_logger().info(
-                f"[视觉驱动重规划 NBV] 为 {ftype} 动态插入双视角近距复检航点: "
+                f"[视觉驱动重规划 NBV{'(遮挡避让)' if occlusion_avoided else ''}] 为 {ftype} 动态插入双视角复检: "
                 f"L({xl:.2f},{yl:.2f},{tz:.2f}) -> R({xr:.2f},{yr:.2f},{tz:.2f})"
             )
 
@@ -315,19 +388,70 @@ class CorridorMissionRunnerNode(Node):
                 self._call_service_sync(self.servo_enable_cli, SetBool.Request(data=True))
                 time.sleep(float(nwp["hover_sec"]))
 
+            # 闭环降温复核：额外悬停观察热点是否随保护指令显著降温
+            cool_sec = float(self.get_parameter("cooling_verify_sec").value)
+            if cool_sec > 0.0 and t_before is not None and tkey:
+                self.status_str = f"VERIFYING_COOLING:{ftype}"
+                time.sleep(cool_sec)
+                t_after = self._thermal_temps.get(tkey)
+                if t_after is not None:
+                    delta_t = float(t_before) - float(t_after)
+                    cool_payload = {
+                        "fault_type": ftype,
+                        "thermal_key": tkey,
+                        "t_before": round(float(t_before), 2),
+                        "t_after": round(float(t_after), 2),
+                        "delta_t": round(delta_t, 2),
+                        "verified": bool(delta_t >= 8.0),
+                    }
+                    self.cooling_pub.publish(String(data=json.dumps(cool_payload, ensure_ascii=False)))
+                    self.get_logger().info(
+                        f"[闭环降温复核] {ftype}: {t_before:.1f}°C -> {t_after:.1f}°C (ΔT={delta_t:.1f}°C)"
+                    )
+
+    def _maybe_reorder_queue(self, queue: List[Dict[str, Any]]) -> bool:
+        """基于 /microgrid/telemetry 实时风险分动态调整高危设备巡检优先级。"""
+        deadline = time.time() + 5.0
+        while not self._risk_scores and time.time() < deadline and rclpy.ok():
+            time.sleep(0.1)
+        if not self._risk_scores:
+            return False
+        idx_bess = next((i for i, w in enumerate(queue) if w.get("name") == "WP2_BESS_PCS_STORAGE"), -1)
+        idx_pcc = next((i for i, w in enumerate(queue) if w.get("name") == "WP3_PCC_GRID_NODE"), -1)
+        if idx_bess >= 0 and idx_pcc >= 0 and idx_bess < idx_pcc:
+            r_pcc = self._risk_scores.get("pcc_burn_hot", 0.0)
+            r_bess = self._risk_scores.get("bess_pcs_hot", 0.0)
+            if r_pcc > r_bess:
+                queue[idx_bess], queue[idx_pcc] = queue[idx_pcc], queue[idx_bess]
+                self.status_str = "PRIORITY_REORDERED:PCC_FIRST"
+                self.status_pub.publish(String(data=self.status_str))
+                self.get_logger().warn(
+                    f"[电气告警动态调度] PCC 并网节点风险({r_pcc:.1f}) > 储能({r_bess:.1f})，优先前往 PCC 投入 APF！"
+                )
+                time.sleep(0.6)
+        return True
+
     def _run_mission_worker(self) -> None:
         try:
             waypoints = json.loads(str(self.get_parameter("waypoints_json").value))
             mission_name = str(self.get_parameter("mission_name").value)
             dynamic_nbv = bool(self.get_parameter("enable_dynamic_nbv").value)
+            use_tele_prio = bool(self.get_parameter("enable_telemetry_priority").value)
 
-            for idx, wp in enumerate(waypoints, start=1):
+            queue = list(waypoints)
+            total_cnt = len(queue)
+            idx = 0
+            reordered_done = False
+
+            while queue:
                 if not rclpy.ok():
                     return
+                wp = queue.pop(0)
+                idx += 1
                 wp_name = wp.get("name", f"WP{idx}")
                 self.status_str = f"FLYING:{wp_name}"
                 self.get_logger().info(
-                    f"[巡检进度 {idx}/{len(waypoints)}] 飞往 {wp_name} ({wp['x']}, {wp['y']}, {wp['z']})"
+                    f"[巡检进度 {idx}/{total_cnt}] 飞往 {wp_name} ({wp['x']}, {wp['y']}, {wp['z']})"
                 )
 
                 self._call_service_sync(
@@ -355,6 +479,10 @@ class CorridorMissionRunnerNode(Node):
                         self._process_nbv_after_hover()
                 else:
                     time.sleep(float(wp.get("hover_sec", 0.3)))
+
+                if use_tele_prio and (not reordered_done):
+                    if self._maybe_reorder_queue(queue):
+                        reordered_done = True
 
             # 全部立体航线与自动返航完成后：导出图文报告
             self.status_str = "GENERATING_REPORT"
